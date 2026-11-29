@@ -623,8 +623,10 @@ option{background:#fff;color:#1f2937}
       <div style="text-align:center;font-size:13px;color:#6b7280;margin-bottom:12px" id="postSheetHint">帖子操作</div>
       <div style="font-size:13px;color:#4b5563;line-height:1.6;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:11px;margin-bottom:14px;max-height:90px;overflow:hidden" id="postSheetText"></div>
       <button onclick="sheetProfile()" style="width:100%;padding:13px;margin-bottom:9px;background:rgba(115,184,255,0.14);border:1px solid rgba(115,184,255,0.32);color:#2563eb;border-radius:11px;font-size:14px;cursor:pointer">查看主页</button>
-      <button onclick="sheetReport()" style="width:100%;padding:13px;margin-bottom:9px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.32);color:#fbbf24;border-radius:11px;font-size:14px;cursor:pointer">举报该帖子</button>
-      <button id="postSheetDel" onclick="sheetDelete()" style="display:none;width:100%;padding:13px;margin-bottom:9px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.32);color:#f87171;border-radius:11px;font-size:14px;cursor:pointer">删除帖子（超管）</button>
+      <button id="postSheetEdit" onclick="sheetEditPost()" style="display:none;width:100%;padding:13px;margin-bottom:9px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);color:#a78bfa;border-radius:11px;font-size:14px;cursor:pointer">编辑帖子</button>
+      <button id="postSheetDelMine" onclick="sheetDeletePost()" style="display:none;width:100%;padding:13px;margin-bottom:9px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.32);color:#f87171;border-radius:11px;font-size:14px;cursor:pointer">删除帖子</button>
+      <button id="postSheetReport" onclick="sheetReport()" style="width:100%;padding:13px;margin-bottom:9px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.32);color:#fbbf24;border-radius:11px;font-size:14px;cursor:pointer">举报该帖子</button>
+      <button id="postSheetDel" onclick="sheetDeletePost()" style="display:none;width:100%;padding:13px;margin-bottom:9px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.32);color:#f87171;border-radius:11px;font-size:14px;cursor:pointer">删除帖子（超管）</button>
       <button onclick="closePostSheet()" style="width:100%;padding:13px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;border-radius:11px;font-size:14px;cursor:pointer">取消</button>
     </div>
   </div>
@@ -1691,7 +1693,7 @@ option{background:#fff;color:#1f2937}
     <div id="peStepCompose" style="display:none;flex-direction:column;flex:1;overflow-y:auto;padding:18px 16px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
         <button onclick="peBackTopic()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
-        <div style="font-size:15px;font-weight:600;color:#111827">发布帖子</div>
+        <div id="peComposeTitle" style="font-size:15px;font-weight:600;color:#111827">发布帖子</div>
         <span style="width:56px"></span>
       </div>
       <div id="peTopicChip" style="display:inline-block;margin-bottom:12px;font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(167,139,250,0.15);color:#c4b5fd"></div>
@@ -4269,6 +4271,41 @@ async function addComment(pid){
   refreshIfDetail();
   toastMsg(ok ? '评论已发布并云端同步' : '网络异常，评论已先存本地');
 }
+async function deleteCommentById(id, pid, uid, ts, event){
+  if(event) event.stopPropagation();
+  const me = myUid();
+  const post = (postsCache || []).find(x => pidOf(x) === pid);
+  const allowed = currentIsSuper || isMineUid(uid) || (post && isMineUid(post.uid));
+  if(!allowed){ toastMsg('无权删除该评论'); return; }
+  const ok = await glassConfirm('删除评论', '确认删除这条评论？');
+  if(!ok) return;
+  let recIdx = interactCache.findIndex(x => String(x.id) === String(id));
+  if(recIdx < 0) recIdx = interactCache.findIndex(x =>
+    x.pid === pid && String(x.uid) === String(uid) && x.type === 'comment' && Number(x.ts) === Number(ts)
+  );
+  if(recIdx < 0){ toastMsg('评论不存在或已删除'); return; }
+  const rec = interactCache[recIdx];
+  let cloudOk = false;
+  try {
+    if(rec.id && SB.client && SB.session){
+      const r = await SB.client.rpc('delete_comment', { p_id: Number(rec.id) });
+      cloudOk = !r.error;
+      if(r.error) SB.err = r.error.message;
+    } else if(isMineUid(rec.uid)){
+      cloudOk = await sbDeleteInteraction(pid, 'comment');
+    }
+  } catch(e){ SB.err = e.message || String(e); cloudOk = false; }
+  if(!cloudOk && !isMineUid(rec.uid) && !currentIsSuper && !(post && isMineUid(post.uid))){
+    toastMsg('后端删除失败：' + (SB.err || '网络异常'));
+    return;
+  }
+  interactCache.splice(recIdx, 1);
+  await saveInteract();
+  renderPosts(postsCache);
+  refreshIfDetail();
+  logAct('comment_delete', '评论', '帖子 ' + pid + ' · 后端');
+  toastMsg('评论已删除');
+}
 let postFilter = 'all';
 function postIsFollowing(uid){
   const me = myUid();
@@ -4398,7 +4435,11 @@ function renderPostDetail(){
       (!p.lottery.drawn ? '<div style="display:flex;align-items:center;gap:10px"><button onclick="toggleLotteryJoin(\''+pid+'\')" style="padding:7px 14px;border-radius:8px;background:'+(joinedLot?'rgba(52,211,153,0.18)':'rgba(115,184,255,0.12)')+';border:1px solid rgba(115,184,255,0.3);color:'+(joinedLot?'#34d399':'#2563eb')+';font-size:12px;cursor:'+(joinedLot?'default':'pointer')+'">'+(joinedLot?'已参与':'参与抽奖')+'</button><span style="font-size:11px;color:#6b7280">'+lotteryJoiners(pid).length+' 人已参与</span></div>' : '')+
     '</div>';
   }
-  const cmtHtml = cms.length ? cms.map(m=>'<div style="margin-bottom:10px;font-size:12px;line-height:1.6"><span style="color:#2563eb">'+String(m.name||'').replace(/</g,'&lt;')+'</span> <span style="color:#6b7280;font-size:11px">'+(m.time||'')+'</span><div style="color:#4b5563;margin-top:2px">'+String(m.text||'').replace(/</g,'&lt;')+'</div></div>').join('') : '<div style="font-size:12px;color:#6b7280;margin-bottom:8px">还没有评论</div>';
+  const canDeleteComment = m => currentIsSuper || isMineUid(m.uid) || isMineUid(p.uid);
+  const cmtHtml = cms.length ? cms.map(m=>{
+    const del = canDeleteComment(m) ? `<button onclick="deleteCommentById('${m.id || ''}', '${pid}', '${String(m.uid||'').replace(/'/g,'')}', ${m.ts||0}, event)" style="margin-left:8px;padding:3px 9px;border-radius:7px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);color:#f87171;font-size:11px;cursor:pointer">删除</button>` : '';
+    return '<div style="margin-bottom:10px;font-size:12px;line-height:1.6"><span style="color:#2563eb">'+String(m.name||'').replace(/</g,'&lt;')+'</span> <span style="color:#6b7280;font-size:11px">'+(m.time||'')+'</span>'+del+'<div style="color:#4b5563;margin-top:2px">'+String(m.text||'').replace(/</g,'&lt;')+'</div></div>';
+  }).join('') : '<div style="font-size:12px;color:#6b7280;margin-bottom:8px">还没有评论</div>';
   box.innerHTML =
     '<div class="post-head">'+
       '<div class="post-avatar" onclick="event.stopPropagation();postAvatarClick(\''+String(p.uid||'')+'\')" style="background:'+grad+';cursor:pointer">'+(p.name||'?').charAt(0)+'</div>'+
@@ -4418,12 +4459,15 @@ function renderPostDetail(){
     '</div>';
 }
 
-// ===== 帖子详情右上角操作菜单（查看主页 / 举报 / 超管删帖） =====
+// ===== 帖子详情右上角操作菜单（查看主页 / 编辑 / 举报 / 删除） =====
 let ppTarget = null;
+function isMineUid(uid){ return String(myUid() || '') === String(uid || ''); }
+function postCanEdit(p){ return !!p && isMineUid(p.uid); }
+function postCanDelete(p){ return !!p && (currentIsSuper || isMineUid(p.uid)); }
 function openPostMenu(){
   const p = (postsCache || []).find(x => pidOf(x) === detailPid);
   if(!p){ toastMsg('帖子不存在或已删除'); return; }
-  ppTarget = { pid: detailPid, uid: String(p.uid || ''), name: p.name || '', text: p.content || '' };
+  ppTarget = { pid: detailPid, uid: String(p.uid || ''), name: p.name || '', text: p.content || '', p: p };
   openPostSheet();
 }
 function postAvatarClick(uid){
@@ -4436,8 +4480,16 @@ function openPostSheet(){
   if(txt) txt.textContent = ppTarget.text;
   const hint = document.getElementById('postSheetHint');
   if(hint) hint.textContent = (ppTarget.name || '该用户') + ' 的帖子';
-  const del = document.getElementById('postSheetDel');
-  if(del) del.style.display = currentIsSuper ? 'block' : 'none';
+  const edit = document.getElementById('postSheetEdit');
+  const delMine = document.getElementById('postSheetDelMine');
+  const delSuper = document.getElementById('postSheetDel');
+  const report = document.getElementById('postSheetReport');
+  const canEdit = postCanEdit(ppTarget.p);
+  const canDelete = postCanDelete(ppTarget.p);
+  if(edit) edit.style.display = canEdit ? 'block' : 'none';
+  if(delMine) delMine.style.display = (!currentIsSuper && canDelete) ? 'block' : 'none';
+  if(delSuper) delSuper.style.display = currentIsSuper ? 'block' : 'none';
+  if(report) report.style.display = (!isMineUid(ppTarget.uid) || currentIsSuper) ? 'block' : 'none';
   document.getElementById('postSheetMask').style.display = 'block';
 }
 function closePostSheet(){
@@ -4450,6 +4502,13 @@ function sheetProfile(){
   if(!uid || uid === 'undefined' || uid === 'null'){ toastMsg('该帖子未记录发帖账号'); return; }
   openProfileFor(uid);
 }
+function sheetEditPost(){
+  const t = ppTarget;
+  closePostSheet();
+  if(!t || !t.p){ toastMsg('帖子不存在或已删除'); return; }
+  if(!postCanEdit(t.p)){ toastMsg('只能编辑自己发布的帖子'); return; }
+  openPostEditor(t.p);
+}
 function sheetReport(){
   const t = ppTarget;
   closePostSheet();
@@ -4457,11 +4516,11 @@ function sheetReport(){
   if(!t.uid || t.uid === 'undefined' || t.uid === 'null'){ toastMsg('该帖子未记录发帖账号，无法举报'); return; }
   openReport(t.uid, t.name || t.uid, t.text || '');
 }
-async function sheetDelete(){
+async function sheetDeletePost(){
   const t = ppTarget;
   closePostSheet();
   if(!t) return;
-  if(!currentIsSuper){ toastMsg('仅超级管理员可删除帖子'); return; }
+  if(!postCanDelete(t.p)){ toastMsg('只能删除自己发布的帖子，超管除外'); return; }
   const ok = await glassConfirm('删除帖子', '确认删除该帖子？删除后不可恢复。');
   if(!ok) return;
   const targetPid = String(t.pid || '');
@@ -4469,9 +4528,13 @@ async function sheetDelete(){
   let cloudOk = false;
   try {
     if(SB.client && SB.session){
-      const r = await SB.client.rpc('admin_delete_post', { p_id: dbPostId });
-      cloudOk = !r.error;
-      if(r.error) SB.err = r.error.message;
+      if(currentIsSuper){
+        const r = await SB.client.rpc('admin_delete_post', { p_id: dbPostId });
+        cloudOk = !r.error;
+        if(r.error) SB.err = r.error.message;
+      } else {
+        cloudOk = await sbDeletePost(dbPostId);
+      }
     }
   } catch(e){ SB.err = e.message || String(e); cloudOk = false; }
   if(!cloudOk){
@@ -4480,9 +4543,11 @@ async function sheetDelete(){
   }
   postsCache = (postsCache || []).filter(p => pidOf(p) !== t.pid);
   renderPosts(postsCache);
+  closePostDetail();
   const st = document.getElementById('statPosts');
   if(st) st.textContent = postsCache.length;
   renderMePage();
+  logAct('post_delete', '帖子', '「' + (t.p.name || '') + '」·后端');
   toastMsg('帖子已删除并同步后端');
 }
 
@@ -4540,27 +4605,47 @@ async function loadAndRenderPosts(force){
 const POST_INTERVAL_MS = 15000; // 发帖间隔 15 秒
 // ===== 发帖两步流程：话题 -> 标题/内容/抽奖 =====
 const PE_TOPICS = ['综合','技术','生活','求助','活动','闲聊'];
-let peState = { topic: null, lottery: false, images: [], pendingFiles: [] };
-function openPostEditor(){
-  peState = { topic: null, lottery: false, images: [], pendingFiles: [] };
-  document.getElementById('pePostTitle').value = '';
-  document.getElementById('pePostContent').value = '';
-  document.getElementById('pePrizeName').value = '';
-  document.getElementById('pePrizeCount').value = '';
-  document.getElementById('peDrawAt').value = '';
-  document.getElementById('peCount').textContent = '0';
-  document.getElementById('pePrizeWrap').style.display = 'none';
+let peState = { editPid: null, topic: null, lottery: false, images: [], existingImages: [], pendingFiles: [] };
+function openPostEditor(post){
+  const editing = !!(post && postCanEdit(post));
+  const old = editing ? post : null;
+  peState = {
+    editPid: old ? pidOf(old) : null,
+    topic: old ? (old.tag || null) : null,
+    lottery: !!(old && old.lottery && old.lottery.on),
+    images: [],
+    existingImages: Array.isArray(old && old.images) ? old.images.slice() : [],
+    pendingFiles: []
+  };
+  document.getElementById('pePostTitle').value = old ? (old.title || '') : '';
+  document.getElementById('pePostContent').value = old ? (old.content || '') : '';
+  document.getElementById('pePrizeName').value = old && old.lottery ? (old.lottery.prizeName || '') : '';
+  document.getElementById('pePrizeCount').value = old && old.lottery ? String(old.lottery.count || '') : '';
+  document.getElementById('peDrawAt').value = old && old.lottery && old.lottery.drawAtStr ? old.lottery.drawAtStr.replace(' ', 'T') : '';
+  document.getElementById('peCount').textContent = document.getElementById('pePostContent').value.length;
+  document.getElementById('pePrizeWrap').style.display = peState.lottery ? 'block' : 'none';
+  const lb = document.getElementById('peLotteryBtn');
+  lb.textContent = peState.lottery ? '开启' : '关闭';
+  lb.style.background = peState.lottery ? 'rgba(52,211,153,0.18)' : 'rgba(255,255,255,0.06)';
   const imgInput = document.getElementById('pePostImages');
   if(imgInput) imgInput.value = '';
   renderPeImagePreview();
   const imgProg = document.getElementById('peImageProgress');
   if(imgProg) imgProg.style.display = 'none';
-  const lb = document.getElementById('peLotteryBtn');
-  lb.textContent = '关闭'; lb.style.background = 'rgba(255,255,255,0.06)';
   document.getElementById('peMentionPanel').style.display = 'none';
-  document.getElementById('peStepTopic').style.display = 'flex';
-  document.getElementById('peStepCompose').style.display = 'none';
-  renderPeTopics();
+  const titleEl = document.getElementById('peComposeTitle');
+  if(titleEl) titleEl.textContent = editing ? '编辑帖子' : '发布帖子';
+  const submitBtn = document.querySelector('button[onclick="submitPostV2()"]');
+  if(submitBtn) submitBtn.textContent = editing ? '保存修改' : '发布';
+  if(peState.topic){
+    document.getElementById('peTopicChip').textContent = '# ' + peState.topic;
+    document.getElementById('peStepTopic').style.display = 'none';
+    document.getElementById('peStepCompose').style.display = 'flex';
+  } else {
+    document.getElementById('peStepTopic').style.display = 'flex';
+    document.getElementById('peStepCompose').style.display = 'none';
+    renderPeTopics();
+  }
   document.getElementById('postEditorMask').style.display = 'block';
 }
 function closePostEditor(){ document.getElementById('postEditorMask').style.display = 'none'; }
@@ -4616,28 +4701,37 @@ function pePickImages(e){
   for(const file of files){
     if(!/^image\/(png|jpe?g|webp)$/i.test(file.type) && !/\.(png|jpe?g|webp)$/i.test(file.name)){ toastMsg('仅支持 PNG / JPG / WebP 图片'); continue; }
     if(file.size > 1024 * 1024){ toastMsg('单张图片不能超过 1MB'); continue; }
-    if(next.length >= 3){ toastMsg('最多上传 3 张图片'); break; }
+    if(peState.existingImages.length + next.length >= 3){ toastMsg('最多上传 3 张图片'); break; }
     next.push({ file: file, preview: URL.createObjectURL(file) });
   }
   peState.pendingFiles = next.slice(0, 3);
   e.target.value = '';
   renderPeImagePreview();
 }
-function removePeImage(index){
-  const item = peState.pendingFiles[index];
-  if(item && item.preview && item.preview.startsWith('blob:')) URL.revokeObjectURL(item.preview);
-  peState.pendingFiles.splice(index, 1);
+function removePeImage(kind, index){
+  if(kind === 'existing'){
+    peState.existingImages.splice(index, 1);
+  } else {
+    const item = peState.pendingFiles[index];
+    if(item && item.preview && item.preview.startsWith('blob:')) URL.revokeObjectURL(item.preview);
+    peState.pendingFiles.splice(index, 1);
+  }
   renderPeImagePreview();
 }
 function renderPeImagePreview(){
   const box = document.getElementById('peImagePreview');
   if(!box) return;
-  if(!peState.pendingFiles.length){ box.innerHTML = ''; return; }
-  box.innerHTML = peState.pendingFiles.map((item, i) =>
+  const existing = peState.existingImages.map((url, i) =>
+    '<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.12)">' +
+      '<img src="' + String(url).replace(/"/g,'&quot;') + '" style="width:100%;height:100%;object-fit:cover" alt="帖子图片预览">' +
+      '<button type="button" onclick="removePeImage(\'existing\',' + i + ')" style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;font-size:13px;cursor:pointer">×</button>' +
+    '</div>');
+  const pending = peState.pendingFiles.map((item, i) =>
     '<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.12)">' +
       '<img src="' + item.preview + '" style="width:100%;height:100%;object-fit:cover" alt="帖子图片预览">' +
-      '<button type="button" onclick="removePeImage(' + i + ')" style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;font-size:13px;cursor:pointer">×</button>' +
-    '</div>').join('');
+      '<button type="button" onclick="removePeImage(\'new\',' + i + ')" style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;font-size:13px;cursor:pointer">×</button>' +
+    '</div>');
+  box.innerHTML = existing.concat(pending).join('');
 }
 async function uploadPeImages(){
   if(!peState.pendingFiles.length) return [];
@@ -4744,17 +4838,21 @@ async function submitPostV2(){
   if(!content){ toastMsg('请输入帖子内容'); return; }
   if(content.length > 500){ toastMsg('内容不能超过 500 字'); return; }
   let exist = [];
-  try { exist = JSON.parse(localStorage.getItem('zx_posts')||'[]'); } catch(x){}
-  const norm = s => String(s||'').replace(/\s+/g,'').toLowerCase();
-  if(exist.some(p => norm(p.content) === norm(content))){
-    toastMsg('该内容已存在，请勿重复发帖'); return;
+  if(!peState.editPid){
+    try { exist = JSON.parse(localStorage.getItem('zx_posts')||'[]'); } catch(x){}
+    const norm = s => String(s||'').replace(/\s+/g,'').toLowerCase();
+    if(exist.some(p => norm(p.content) === norm(content))){
+      toastMsg('该内容已存在，请勿重复发帖'); return;
+    }
   }
   const uid = sessionStorage.getItem('zx_user') || '';
   const now = new Date();
-  const lastKey = 'zx_lastpost_' + (uid || 'anon');
-  const last = parseInt(localStorage.getItem(lastKey)||'0', 10);
-  const wait = Math.ceil((POST_INTERVAL_MS - (now.getTime() - last)) / 1000);
-  if(wait > 0){ toastMsg('发帖太频繁，请 ' + wait + ' 秒后再试'); return; }
+  if(!peState.editPid){
+    const lastKey = 'zx_lastpost_' + (uid || 'anon');
+    const last = parseInt(localStorage.getItem(lastKey)||'0', 10);
+    const wait = Math.ceil((POST_INTERVAL_MS - (now.getTime() - last)) / 1000);
+    if(wait > 0){ toastMsg('发帖太频繁，请 ' + wait + ' 秒后再试'); return; }
+  }
   const acc = ACCOUNTS[uid] || {};
   const p2 = n => String(n).padStart(2,'0');
   const timeStr = now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate())+' '+p2(now.getHours())+':'+p2(now.getMinutes());
@@ -4772,11 +4870,36 @@ async function submitPostV2(){
     if(!drawAt || drawAt <= Date.now()){ toastMsg('开奖时间需晚于当前时间'); return; }
     lottery = { on: true, prizeName: prizeName, count: count, drawAt: drawAt, drawAtStr: drawAtStr.replace('T', ' '), drawn: false, winner: null };
   }
-  let images = [];
+  let images = peState.existingImages.slice();
   if(peState.pendingFiles.length){
-    try { images = await uploadPeImages(); }
+    try { images = images.concat(await uploadPeImages()); }
     catch(e){ toastMsg(e.message || '图片上传失败'); return; }
   }
+  if(peState.editPid){
+    const old = (postsCache || []).find(x => pidOf(x) === peState.editPid);
+    if(!old){ toastMsg('帖子不存在或已删除'); return; }
+    if(!postCanEdit(old)){ toastMsg('只能编辑自己发布的帖子'); return; }
+    const updated = {
+      ...old,
+      tag: peState.topic, title: title, content: content, images: images,
+      mentions: mentions, hashTags: hashTags, lottery: old.lottery || null
+    };
+    const ok = await sbUpdatePost(updated);
+    if(!ok){
+      logAct('post_update', '帖子', '「' + (updated.title||'无标题') + '」·后端写入失败');
+      glassAlert('保存失败', '后端写入失败（' + (SB.err || '未知原因') + '），请稍后重试。');
+      return;
+    }
+    Object.assign(old, updated);
+    closePostEditor();
+    renderPosts(postsCache);
+    refreshIfDetail();
+    renderMePage();
+    logAct('post_update', '帖子', '「' + (old.title||'无标题') + '」·后端');
+    toastMsg('帖子已更新并同步后端');
+    return;
+  }
+  const lastKey = 'zx_lastpost_' + (uid || 'anon');
   const rec = {
     uid: uid, name: acc.name || uid, tag: peState.topic,
     title: title, content: content, images: images,
@@ -8310,12 +8433,12 @@ function sbTicketRowToRec(r){
 function sbInterRowToRec(r){
   const pid = String(r.post_id || '').replace(/^P/, '');
   const ts = r.created_at ? Date.parse(r.created_at) : Date.now();
-  return { pid: pid, type: r.type, uid: String(r.uid || ''), name: r.name || displayName(r.uid, r.uid), text: r.text || '', ts: ts, time: dmTime(ts), backend: true };
+  return { id: r.id, pid: pid, type: r.type, uid: String(r.uid || ''), name: r.name || displayName(r.uid, r.uid), text: r.text || '', ts: ts, time: dmTime(ts), backend: true };
 }
 async function sbFetchInteractions(){
   if(!SB.client) return null;
   const r = await SB.client.from('post_interactions')
-    .select('post_id,uid,type,name,text,created_at').order('created_at',{ascending:true}).limit(1000);
+    .select('id,post_id,uid,type,name,text,created_at').order('created_at',{ascending:true}).limit(1000);
   if(r.error) throw new Error(r.error.message);
   return (r.data || []).map(sbInterRowToRec);
 }
@@ -8386,6 +8509,23 @@ async function sbInsertPost(rec){
     lottery: rec.lottery || null, likes: 0, comments: 0, grad: rec.grad,
     created_at: new Date(rec.ts).toISOString()
   });
+  if(r.error){ SB.err = r.error.message; return false; }
+  return true;
+}
+async function sbUpdatePost(rec){
+  if(!SB.client || !SB.session || !SB.uid) return false;
+  const dbId = String(rec.id || '').startsWith('P') ? String(rec.id) : ('P' + String(rec.id || rec.ts));
+  const r = await SB.client.from('posts').update({
+    tag: rec.tag, title: rec.title, content: rec.content,
+    mentions: rec.mentions || [], hashtags: rec.hashTags || [],
+    images: rec.images || [], lottery: rec.lottery || null
+  }).eq('id', dbId);
+  if(r.error){ SB.err = r.error.message; return false; }
+  return true;
+}
+async function sbDeletePost(p_id){
+  if(!SB.client || !SB.session || !SB.uid) return false;
+  const r = await SB.client.from('posts').delete().eq('id', p_id);
   if(r.error){ SB.err = r.error.message; return false; }
   return true;
 }
