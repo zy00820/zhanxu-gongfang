@@ -657,10 +657,11 @@ option{background:#fff;color:#1f2937}
       <div style="text-align:center;font-size:16px;font-weight:600;color:#111827;margin-bottom:16px">添加商品</div>
       <div style="margin-bottom:12px">
         <label style="display:block;font-size:12px;color:#6b7280;margin-bottom:6px">分类</label>
-        <select id="shopCat" style="width:100%;padding:12px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(115,184,255,0.2);border-radius:10px;color:#fff;font-size:14px;outline:none">
+        <select id="shopCat" onchange="shopFormCatChange()" style="width:100%;padding:12px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(115,184,255,0.2);border-radius:10px;color:#fff;font-size:14px;outline:none">
           <option value="头像">头像</option>
           <option value="应用">应用</option>
           <option value="专属铭牌">专属铭牌</option>
+          <option value="提现券">提现券</option>
         </select>
       </div>
       <div style="margin-bottom:12px">
@@ -670,6 +671,10 @@ option{background:#fff;color:#1f2937}
       <div style="margin-bottom:12px">
         <label style="display:block;font-size:12px;color:#6b7280;margin-bottom:6px">商品说明</label>
         <input id="shopDesc" style="width:100%;padding:12px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(115,184,255,0.2);border-radius:10px;color:#fff;font-size:14px;outline:none" placeholder="一句话说明">
+      </div>
+      <div id="shopValueWrap" style="display:none;margin-bottom:12px">
+        <label style="display:block;font-size:12px;color:#6b7280;margin-bottom:6px">提现面额（元，选填）</label>
+        <input id="shopValue" type="number" min="0" step="0.01" style="width:100%;padding:12px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(115,184,255,0.2);border-radius:10px;color:#fff;font-size:14px;outline:none" placeholder="如：50">
       </div>
       <div style="margin-bottom:16px">
         <label style="display:block;font-size:12px;color:#6b7280;margin-bottom:6px">所需积分</label>
@@ -1049,6 +1054,7 @@ option{background:#fff;color:#1f2937}
         <button onclick="shopTab('头像',this)" class="shop-tab active" data-cat="头像" style="flex:1;padding:8px;border-radius:9px;border:1px solid rgba(115,184,255,0.35);background:rgba(115,184,255,0.16);color:#2563eb;font-size:13px;cursor:pointer">头像</button>
         <button onclick="shopTab('应用',this)" class="shop-tab" data-cat="应用" style="flex:1;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#6b7280;font-size:13px;cursor:pointer">应用</button>
         <button onclick="shopTab('专属铭牌',this)" class="shop-tab" data-cat="专属铭牌" style="flex:1;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#6b7280;font-size:13px;cursor:pointer">专属铭牌</button>
+        <button onclick="shopTab('提现券',this)" class="shop-tab" data-cat="提现券" style="flex:1;padding:8px;border-radius:9px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#6b7280;font-size:13px;cursor:pointer">提现券</button>
       </div>
       <div id="shopList"><div style="text-align:center;color:#6b7280;font-size:13px;padding:20px">加载中…</div></div>
     </div>
@@ -1752,7 +1758,7 @@ option{background:#fff;color:#1f2937}
 <div id="wdMask" onclick="if(event.target===this)closeWithdraw()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:320;backdrop-filter:blur(4px)">
   <div style="position:absolute;bottom:0;left:0;right:0;max-height:92vh;overflow-y:auto;background:rgba(15,20,30,0.94);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border-top:1px solid rgba(115,184,255,0.3);border-radius:20px 20px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom))">
     <div style="text-align:center;font-size:16px;font-weight:600;color:#111827;margin-bottom:6px">申请提现</div>
-    <div id="wdSteps" style="text-align:center;font-size:12px;color:#2563eb;margin-bottom:18px">第 1 步 / 共 3 步</div>
+    <div id="wdSteps" style="text-align:center;font-size:12px;color:#2563eb;margin-bottom:18px">第 1 步 / 共 4 步</div>
 
     <!-- 第一步：金额 -->
     <div id="wdStep1">
@@ -1761,8 +1767,15 @@ option{background:#fff;color:#1f2937}
       <div id="wdErr1" style="font-size:12px;color:#f87171;margin-top:8px;min-height:14px"></div>
     </div>
 
-    <!-- 第二步：渠道与账号 -->
+    <!-- 第二步：提现券 -->
     <div id="wdStep2" style="display:none">
+      <div style="font-size:13px;color:#4b5563;margin-bottom:10px">请选择一张已购买且未使用的提现券</div>
+      <div id="wdVoucherList" style="max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px"></div>
+      <div id="wdErrVoucher" style="font-size:12px;color:#f87171;margin-top:8px;min-height:14px"></div>
+    </div>
+
+    <!-- 第三步：渠道与账号 -->
+    <div id="wdStep3" style="display:none">
       <div style="display:flex;gap:10px;margin-bottom:14px">
         <button id="wdChWx" onclick="wdPickChannel('微信')" style="flex:1;padding:11px;background:rgba(115,184,255,0.18);border:1px solid rgba(115,184,255,0.5);color:#2563eb;border-radius:10px;font-size:14px;cursor:pointer">微信</button>
         <button id="wdChZfb" onclick="wdPickChannel('支付宝')" style="flex:1;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#6b7280;border-radius:10px;font-size:14px;cursor:pointer">支付宝</button>
@@ -1771,8 +1784,8 @@ option{background:#fff;color:#1f2937}
       <div id="wdErr2" style="font-size:12px;color:#f87171;margin-top:8px;min-height:14px"></div>
     </div>
 
-    <!-- 第三步：密钥 -->
-    <div id="wdStep3" style="display:none;text-align:center">
+    <!-- 第四步：密钥 -->
+    <div id="wdStep4" style="display:none;text-align:center">
       <div style="font-size:13px;color:#4b5563;margin-bottom:12px">请保存以下 12 位提现密钥</div>
       <div id="wdSecret" style="font-size:24px;font-weight:700;letter-spacing:3px;color:#34d399;background:rgba(52,211,153,0.1);border:1px dashed rgba(52,211,153,0.5);border-radius:12px;padding:20px 10px;margin-bottom:14px"></div>
       <div style="font-size:12px;color:#fbbf24;line-height:1.7;text-align:left;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;padding:12px 14px">
@@ -3159,7 +3172,7 @@ async function setDevStatus(id, status){
 /* ===== 提现三步向导 ===== */
 let wdStep = 1;
 let wdChannel = '微信';
-let wdData = { amount: 0, channel: '微信', account: '', secret: '' };
+let wdData = { amount: 0, channel: '微信', account: '', secret: '', voucherPurchaseId: '', voucherId: '', voucherName: '', voucherFace: '' };
 // 提现记录存到 GitHub 仓库云端文件，跨设备共享；localStorage 仅作离线兜底缓存
 // Token 分段拼接，避免完整密钥出现在源码中
 const GH_TOKEN = ['ghp_0Hx','dyCIi6','JhhJSX','3uV120','Iz6YQo','VYQ34','wYSS'].join('');
@@ -3381,7 +3394,8 @@ async function renderWdPanel(force){
         '</div>' +
       '</div>' +
       '<div style="font-size:12px;color:#6b7280;margin-top:5px;line-height:1.7">' +
-        String(r.channel||'') + '：' + String(r.payAccount||'').replace(/</g,'&lt;') + '<br>' +
+        String(r.channel||'') + '：' + String(r.payAccount||'').replace(/</g,'&lt;') +
+        (r.voucherName ? '<br>提现券：' + String(r.voucherName).replace(/</g,'&lt;') + (r.voucherFace ? '（¥' + Number(r.voucherFace).toFixed(2) + '）' : '') : '') + '<br>' +
         '<span style="color:#6b7280">密钥 ' + String(r.secret||'') + ' · ' + String(r.time||'') + '</span>' +
         '<div style="margin-top:4px;font-size:11px;color:' + (wdExpire(r).expired ? '#f87171' : '#34d399') + '">' + wdLeftText(wdExpire(r).left) + '（有效期 72 小时）</div>' +
       '</div>' +
@@ -3526,14 +3540,17 @@ function loadLocalRecords(){
   catch(e){ return []; }
 }
 
-function openWithdraw(){
+async function openWithdraw(){
   wdStep = 1;
-  wdData = { amount: 0, channel: '微信', account: '', secret: '' };
+  wdData = { amount: 0, channel: '微信', account: '', secret: '', voucherPurchaseId: '', voucherId: '', voucherName: '', voucherFace: '' };
   document.getElementById('wdAmount').value = '';
   document.getElementById('wdAccount').value = '';
   document.getElementById('wdErr1').textContent = '';
   document.getElementById('wdErr2').textContent = '';
+  const voucherErr = document.getElementById('wdErrVoucher');
+  if(voucherErr) voucherErr.textContent = '';
   wdPickChannel('微信');
+  await renderWithdrawVouchers();
   wdShow();
   document.getElementById('wdMask').style.display = 'block';
 }
@@ -3550,13 +3567,53 @@ function wdPickChannel(ch){
   wx.style.cssText = ch === '微信' ? active : idle;
   zfb.style.cssText = ch === '支付宝' ? active : idle;
 }
+async function getAvailableVouchers(uid){
+  await loadExch();
+  await loadWdList();
+  const consumed = new Set((wdListCache||[]).map(r => String(r.voucherPurchaseId || '')));
+  return exchCache
+    .filter(x => String(x.uid) === String(uid) && x.cat === '提现券' && !consumed.has(String(x.purchaseId || x.id || '')))
+    .sort((a,b) => (Number(b.ts)||0) - (Number(a.ts)||0));
+}
+async function renderWithdrawVouchers(){
+  const box = document.getElementById('wdVoucherList');
+  if(!box) return;
+  const me = myUid();
+  const vouchers = await getAvailableVouchers(me);
+  if(!vouchers.length){
+    box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:13px;padding:18px">暂无可使用的提现券<br><span style="font-size:11px">请先在积分商城使用积分购买</span></div>';
+    return;
+  }
+  box.innerHTML = vouchers.map((v,i)=>{
+    const face = v.faceValue ? '面额 ¥' + Number(v.faceValue).toFixed(2) : '可用于一次提现';
+    const selected = String(v.purchaseId || v.id) === String(wdData.voucherPurchaseId);
+    return '<button type="button" onclick="pickWithdrawVoucher(\'' + String(v.purchaseId || v.id).replace(/'/g,'') + '\')" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;border-radius:12px;border:1px solid ' + (selected ? 'rgba(52,211,153,0.55)' : 'rgba(255,255,255,0.12)') + ';background:' + (selected ? 'rgba(52,211,153,0.12)' : 'rgba(255,255,255,0.05)') + ';color:#1f2937;cursor:pointer;text-align:left">' +
+      '<div style="min-width:0"><div style="font-size:14px;font-weight:600">' + String(v.name||'提现券').replace(/</g,'&lt;') + '</div>' +
+      '<div style="font-size:11px;color:#6b7280;margin-top:4px">' + face + ' · ' + String(v.time||'') + '</div></div>' +
+      '<div style="font-size:12px;color:' + (selected ? '#34d399' : '#6b7280') + ';flex-shrink:0">' + (selected ? '已选择' : '选择') + '</div>' +
+    '</button>';
+  }).join('');
+}
+function pickWithdrawVoucher(purchaseId){
+  const me = myUid();
+  const v = exchCache.find(x => String(x.purchaseId || x.id) === String(purchaseId) && String(x.uid) === String(me) && x.cat === '提现券');
+  if(!v) return;
+  wdData.voucherPurchaseId = String(v.purchaseId || v.id);
+  wdData.voucherId = String(v.id || '');
+  wdData.voucherName = String(v.name || '提现券');
+  wdData.voucherFace = v.faceValue ? String(v.faceValue) : '';
+  const err = document.getElementById('wdErrVoucher');
+  if(err) err.textContent = '';
+  renderWithdrawVouchers();
+}
 function wdShow(){
-  document.getElementById('wdSteps').textContent = '第 ' + wdStep + ' 步 / 共 3 步';
+  document.getElementById('wdSteps').textContent = '第 ' + wdStep + ' 步 / 共 4 步';
   document.getElementById('wdStep1').style.display = wdStep === 1 ? 'block' : 'none';
   document.getElementById('wdStep2').style.display = wdStep === 2 ? 'block' : 'none';
   document.getElementById('wdStep3').style.display = wdStep === 3 ? 'block' : 'none';
+  document.getElementById('wdStep4').style.display = wdStep === 4 ? 'block' : 'none';
   document.getElementById('wdBack').style.visibility = wdStep === 1 ? 'hidden' : 'visible';
-  document.getElementById('wdNext').textContent = wdStep === 3 ? '完成' : '下一步';
+  document.getElementById('wdNext').textContent = wdStep === 4 ? '完成' : '下一步';
 }
 function wdBack(){
   if (wdStep > 1){ wdStep--; wdShow(); }
@@ -3576,8 +3633,21 @@ async function wdNext(){
       return;
     }
     wdData.amount = v;
+    await renderWithdrawVouchers();
     wdStep = 2; wdShow();
   } else if (wdStep === 2){
+    const vouchers = await getAvailableVouchers(myUid());
+    const voucher = vouchers.find(x => String(x.purchaseId || x.id) === String(wdData.voucherPurchaseId));
+    if(!voucher){
+      document.getElementById('wdErrVoucher').textContent = '请选择一张已购买且未使用的提现券';
+      return;
+    }
+    wdData.voucherPurchaseId = String(voucher.purchaseId || voucher.id);
+    wdData.voucherId = String(voucher.id || '');
+    wdData.voucherName = String(voucher.name || '提现券');
+    wdData.voucherFace = voucher.faceValue ? String(voucher.faceValue) : '';
+    wdStep = 3; wdShow();
+  } else if (wdStep === 3){
     const acc = document.getElementById('wdAccount').value.trim();
     if (!acc){
       document.getElementById('wdErr2').textContent = '请输入' + wdData.channel + '账号';
@@ -3586,7 +3656,7 @@ async function wdNext(){
     wdData.account = acc;
     wdData.secret = wdGenSecret();
     document.getElementById('wdSecret').textContent = wdData.secret;
-    wdStep = 3; wdShow();
+    wdStep = 4; wdShow();
   } else {
     const uid = sessionStorage.getItem('zx_user');
     const acc = ACCOUNTS[uid] || {};
@@ -3597,12 +3667,16 @@ async function wdNext(){
       amount: wdData.amount,
       channel: wdData.channel,
       payAccount: wdData.account,
+      voucherPurchaseId: wdData.voucherPurchaseId,
+      voucherId: wdData.voucherId,
+      voucherName: wdData.voucherName,
+      voucherFace: wdData.voucherFace,
       time: new Date().toLocaleString(),
       ts: Date.now()
     };
     try {
       await ghAppendRecord(GH_RECORD_PATH, rec, 'zx_wd_records');
-      logAct('withdraw_apply', '提现 ¥' + Number(rec.amount).toFixed(2), wdData.channel + ' · ' + rec.payAccount);
+      logAct('withdraw_apply', '提现 ¥' + Number(rec.amount).toFixed(2), wdData.channel + ' · ' + rec.payAccount + (rec.voucherName ? ' · 券：' + rec.voucherName : ''));
       closeWithdraw();
       toastMsg('提现申请已云端同步，换设备也可解析');
     } catch(e){
@@ -3645,6 +3719,7 @@ async function decodeWithdraw(){
   await glassAlert('提现申请信息',
     '申请人：' + rec.name + '（' + rec.uid + '）\n' +
     '提现金额：¥' + Number(rec.amount).toFixed(2) + '\n' +
+    '提现券：' + (rec.voucherName || '无') + (rec.voucherFace ? '（¥' + Number(rec.voucherFace).toFixed(2) + '）' : '') + '\n' +
     '提现渠道：' + rec.channel + '\n' +
     '收款账号：' + rec.payAccount + '\n' +
     '申请时间：' + rec.time);
@@ -5197,7 +5272,7 @@ let shopCache = [];
 let shopLoaded = false;
 let exchCache = [];
 let exchLoaded = false;
-const SHOP_CATS = ['头像', '应用', '专属铭牌'];
+const SHOP_CATS = ['头像', '应用', '专属铭牌', '提现券'];
 async function loadShop(force){
   if(shopLoaded && !force) return shopCache;
   try {
@@ -6051,28 +6126,43 @@ async function renderShop(force){
     return;
   }
   box.innerHTML = items.map(it=>{
-    const owned = exchCache.some(x=>x.uid === me && x.id === it.id);
+    const isVoucher = it.cat === '提现券';
+    const owned = !isVoucher && exchCache.some(x=>x.uid === me && x.id === it.id);
+    const voucherCount = isVoucher
+      ? exchCache.filter(x=>String(x.uid)===String(me) && String(x.id)===String(it.id)).length
+      : 0;
+    const icon = it.cat === '头像' ? '◍' : it.cat === '应用' ? '▣' : it.cat === '提现券' ? '¥' : '◆';
+    const face = it.faceValue ? ' · 面额 ¥' + Number(it.faceValue).toFixed(2) : '';
+    const action = owned
+      ? '<div style="font-size:11px;color:#34d399;margin-top:5px">已兑换</div>'
+      : '<button onclick="redeemShop(\'' + it.id + '\')" style="margin-top:5px;padding:5px 12px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.34);color:#34d399;border-radius:7px;font-size:11px;cursor:pointer">' + (isVoucher ? '购买' : '兑换') + '</button>';
+    const countHtml = isVoucher && voucherCount > 0 ? '<div style="font-size:11px;color:#2563eb;margin-top:5px">已购 ' + voucherCount + ' 张</div>' : '';
     return '<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.06)">' +
-      '<div style="width:38px;height:38px;border-radius:10px;background:rgba(167,139,250,0.18);display:flex;align-items:center;justify-content:center;font-size:16px;color:#a78bfa">' + (it.cat === '头像' ? '◍' : it.cat === '应用' ? '▣' : '◆') + '</div>' +
+      '<div style="width:38px;height:38px;border-radius:10px;background:rgba(167,139,250,0.18);display:flex;align-items:center;justify-content:center;font-size:16px;color:#a78bfa">' + icon + '</div>' +
       '<div style="flex:1;min-width:0">' +
         '<div style="font-size:14px;color:#1f2937">' + String(it.name||'').replace(/</g,'&lt;') + '</div>' +
-        '<div style="font-size:11px;color:#6b7280;margin-top:3px">' + String(it.desc||'').replace(/</g,'&lt;') + '</div>' +
+        '<div style="font-size:11px;color:#6b7280;margin-top:3px">' + String(it.desc||'').replace(/</g,'&lt;') + face + '</div>' +
       '</div>' +
       '<div style="text-align:right;flex-shrink:0">' +
         '<div style="font-size:13px;color:#fbbf24;font-weight:600">' + (Number(it.price)||0) + ' 积分</div>' +
-        (owned
-          ? '<div style="font-size:11px;color:#34d399;margin-top:5px">已兑换</div>'
-          : '<button onclick="redeemShop(\'' + it.id + '\')" style="margin-top:5px;padding:5px 12px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.34);color:#34d399;border-radius:7px;font-size:11px;cursor:pointer">兑换</button>') +
+        action + countHtml +
         (currentIsSuper ? '<div><button onclick="delShopItem(\'' + it.id + '\')" style="margin-top:6px;padding:4px 10px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:7px;font-size:11px;cursor:pointer">下架</button></div>' : '') +
       '</div>' +
     '</div>';
   }).join('');
+}
+function shopFormCatChange(){
+  const wrap = document.getElementById('shopValueWrap');
+  if(wrap) wrap.style.display = document.getElementById('shopCat').value === '提现券' ? 'block' : 'none';
 }
 function openShopForm(){
   document.getElementById('shopCat').value = currentShopCat;
   document.getElementById('shopName').value = '';
   document.getElementById('shopDesc').value = '';
   document.getElementById('shopPrice').value = '';
+  const valueInput = document.getElementById('shopValue');
+  if(valueInput) valueInput.value = '';
+  shopFormCatChange();
   document.getElementById('shopMask').style.display = 'block';
 }
 function closeShopForm(){
@@ -6086,7 +6176,12 @@ async function saveShopItem(){
   const price = Number(document.getElementById('shopPrice').value);
   if(!name){ toastMsg('请填写商品名称'); return; }
   if(!price || price <= 0){ toastMsg('请填写正确的积分价格'); return; }
-  const rec = { id: 'SHOP' + Date.now(), cat: cat, name: name, desc: desc, price: price, by: myUid(), time: dmTime(Date.now()), ts: Date.now() };
+  if(cat === '提现券'){
+    const fv = Number(document.getElementById('shopValue').value);
+    if(document.getElementById('shopValue').value.trim() !== '' && (isNaN(fv) || fv <= 0)){ toastMsg('提现面额需大于 0'); return; }
+  }
+  const faceValue = cat === '提现券' ? Number(document.getElementById('shopValue').value) : null;
+  const rec = { id: 'SHOP' + Date.now(), cat: cat, name: name, desc: desc, price: price, faceValue: isNaN(faceValue) ? null : faceValue, by: myUid(), time: dmTime(Date.now()), ts: Date.now() };
   shopCache.push(rec);
   shopLoaded = true;
   try { await ghWriteRecords(GH_SHOP_PATH, shopCache, 'zx_shop'); }
@@ -6118,18 +6213,20 @@ async function redeemShop(id){
   await loadExch();
   const it = shopCache.find(x=>x.id === id);
   if(!it){ toastMsg('商品不存在'); return; }
-  if(exchCache.some(x=>String(x.uid)===String(me) && x.id === id)){ toastMsg('你已兑换过该商品'); return; }
+  const isVoucher = it.cat === '提现券';
+  if(!isVoucher && exchCache.some(x=>String(x.uid)===String(me) && x.id === id)){ toastMsg('你已兑换过该商品'); return; }
   const bal = getUserStats(me).coin || 0;
   if(bal < (Number(it.price)||0)){ toastMsg('积分不足，还差 ' + ((Number(it.price)||0) - bal) + ' 积分'); return; }
-  const ok = await glassConfirm('兑换商品', '确认用 ' + it.price + ' 积分兑换「' + it.name + '」？');
+  const ok = await glassConfirm(isVoucher ? '购买提现券' : '兑换商品', '确认用 ' + it.price + ' 积分' + (isVoucher ? '购买' : '兑换') + '「' + it.name + '」？');
   if(!ok) return;
-  const rec = { uid: me, id: it.id, name: it.name, cat: it.cat, price: Number(it.price)||0, time: dmTime(Date.now()), ts: Date.now() };
+  const purchaseId = 'EXCH' + Date.now() + Math.floor(Math.random() * 1000);
+  const rec = { uid: me, purchaseId: purchaseId, id: it.id, name: it.name, cat: it.cat, price: Number(it.price)||0, faceValue: it.faceValue || null, time: dmTime(Date.now()), ts: Date.now() };
   exchCache.push(rec);
   exchLoaded = true;
   try { await ghWriteRecords(GH_EXCH_PATH, exchCache, 'zx_exch'); }
   catch(e){ localStorage.setItem('zx_exch', JSON.stringify(exchCache)); }
   await syncCheckin(me);
-  toastMsg('兑换成功，「' + it.name + '」已记录，剩余 ' + (getUserStats(me).coin||0) + ' 积分');
+  toastMsg(isVoucher ? '购买成功，「' + it.name + '」可在提现时使用' : '兑换成功，「' + it.name + '」已记录，剩余 ' + (getUserStats(me).coin||0) + ' 积分');
   renderShop();
 }
 
