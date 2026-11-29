@@ -617,7 +617,7 @@ option{background:#fff;color:#1f2937}
     </div>
   </div>
 
-  <!-- 帖子长按操作面板 -->
+  <!-- 帖子详情右上角操作面板 -->
   <div id="postSheetMask" onclick="if(event.target===this)closePostSheet()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:230;backdrop-filter:blur(4px)">
     <div style="position:absolute;bottom:0;left:0;right:0;max-width:600px;margin:0 auto;background:rgba(15,20,30,0.94);backdrop-filter:blur(28px) saturate(180%);border-top:1px solid rgba(115,184,255,0.3);border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))">
       <div style="text-align:center;font-size:13px;color:#6b7280;margin-bottom:12px" id="postSheetHint">帖子操作</div>
@@ -1651,7 +1651,7 @@ option{background:#fff;color:#1f2937}
     <div style="display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid rgba(255,255,255,0.08)">
       <button onclick="closePostDetail()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
       <div style="flex:1;text-align:center;font-size:15px;font-weight:600;color:#111827">帖子详情</div>
-      <span style="width:56px"></span>
+      <button onclick="openPostMenu()" aria-label="帖子操作" style="width:56px;padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#6b7280;font-size:14px;cursor:pointer;text-align:center">☰</button>
     </div>
     <div id="postDetailBody" style="flex:1;overflow-y:auto;padding:18px 16px"></div>
   </div>
@@ -4292,7 +4292,7 @@ function postCardHtml(p){
   const cms = postComments(pid);
   const liked = iLiked(pid);
   const name = displayName(p.uid, p.name || '?');
-  return `<div class="card post-card" onclick="openPostDetail('${pid}')" onpointerdown="ppStart(event,'${pid}')" onpointerup="ppEnd()" onpointercancel="ppEnd()" onpointermove="ppMove(event)" onpointerleave="ppEnd()">
+  return `<div class="card post-card" onclick="openPostDetail('${pid}')">
     <div class="post-head">
       <div class="post-avatar" onclick="event.stopPropagation();postAvatarClick('${String(p.uid||'')}')" style="background:${grad};cursor:pointer">${name.charAt(0)}</div>
       <div class="post-info"><div class="post-name">${name}</div><div class="post-time">${p.time||''}</div></div>
@@ -4418,26 +4418,15 @@ function renderPostDetail(){
     '</div>';
 }
 
-// ===== 帖子长按操作（举报 / 查看主页 / 超管删帖） =====
-let ppTimer = null;
-let ppXY = null;
-let ppLong = false;
+// ===== 帖子详情右上角操作菜单（查看主页 / 举报 / 超管删帖） =====
 let ppTarget = null;
-function ppStart(e, pid){
-  const p = (postsCache || []).find(x => pidOf(x) === pid);
-  ppTarget = { pid: pid, uid: p ? String(p.uid||'') : '', name: p ? (p.name||'') : '', text: p ? (p.content||'') : '' };
-  ppLong = false;
-  ppXY = { x: e.clientX, y: e.clientY };
-  clearTimeout(ppTimer);
-  ppTimer = setTimeout(()=>{ ppLong = true; openPostSheet(); }, 550);
+function openPostMenu(){
+  const p = (postsCache || []).find(x => pidOf(x) === detailPid);
+  if(!p){ toastMsg('帖子不存在或已删除'); return; }
+  ppTarget = { pid: detailPid, uid: String(p.uid || ''), name: p.name || '', text: p.content || '' };
+  openPostSheet();
 }
-function ppMove(e){
-  if(!ppXY) return;
-  if(Math.abs(e.clientX - ppXY.x) > 10 || Math.abs(e.clientY - ppXY.y) > 10) ppEnd();
-}
-function ppEnd(){ clearTimeout(ppTimer); ppTimer = null; ppXY = null; }
 function postAvatarClick(uid){
-  if(ppLong){ ppLong = false; return; }
   if(!uid || uid === 'undefined' || uid === 'null'){ toastMsg('该帖子未记录发帖账号'); return; }
   openProfileFor(uid);
 }
