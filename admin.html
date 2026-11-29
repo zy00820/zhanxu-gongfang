@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <title>恒擎云 · 管理版</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -342,6 +343,24 @@ option{background:#fff;color:#1f2937}
 .drawer-item .di-ico{width:22px;text-align:center;color:#6b7280;font-size:16px}
 .drawer-foot{display:flex;gap:18px;padding:14px 6px;font-size:12px;color:#6b7280}
 .drawer-foot span{cursor:pointer}
+/* ===== 扫码登录整页 ===== */
+.qr-scan-mask{position:fixed;inset:0;z-index:280;background:#0b1120;display:none;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.qr-scan-page{width:100%;max-width:420px;display:flex;flex-direction:column;color:#e5e7eb;gap:16px}
+.qr-scan-head{display:flex;align-items:center;justify-content:space-between}
+.qr-scan-title{font-size:18px;font-weight:600;color:#fff}
+.qr-scan-close{width:36px;height:36px;border-radius:50%;border:1px solid rgba(115,184,255,0.35);background:rgba(255,255,255,0.06);color:#93c5fd;cursor:pointer;font-size:15px}
+.qr-video-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:24px;overflow:hidden;background:rgba(255,255,255,0.06);border:1px solid rgba(115,184,255,0.22)}
+.qr-video-wrap video{width:100%;height:100%;object-fit:cover}
+.qr-frame{position:absolute;inset:18%;border:2px solid rgba(115,184,255,0.85);border-radius:22px;box-shadow:0 0 0 9999px rgba(11,17,32,0.22);pointer-events:none}
+.qr-corner{position:absolute;width:26px;height:26px;border-color:#60a5fa;border-style:solid;border-width:0}
+.qr-corner.tl{top:16%;left:16%;border-top-width:3px;border-left-width:3px;border-top-left-radius:10px}
+.qr-corner.tr{top:16%;right:16%;border-top-width:3px;border-right-width:3px;border-top-right-radius:10px}
+.qr-corner.bl{bottom:16%;left:16%;border-bottom-width:3px;border-left-width:3px;border-bottom-left-radius:10px}
+.qr-corner.br{bottom:16%;right:16%;border-bottom-width:3px;border-right-width:3px;border-bottom-right-radius:10px}
+.qr-status{font-size:13px;color:#9ca3af;text-align:center;line-height:1.7;min-height:22px}
+.qr-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.qr-action{padding:11px 16px;border-radius:12px;background:rgba(115,184,255,0.14);border:1px solid rgba(115,184,255,0.32);color:#93c5fd;font-size:13px;cursor:pointer}
+.qr-hidden{display:none}
 @keyframes zxDown{from{transform:translateY(-100%);opacity:.6}to{transform:translateY(0);opacity:1}}
 </style>
 </head>
@@ -382,9 +401,10 @@ option{background:#fff;color:#1f2937}
       <div style="text-align:center;margin-top:8px">
         <a onclick="showRegister()" style="color:#2563eb;font-size:12px;cursor:pointer;text-decoration:underline">没有账号？立即注册</a>
       </div>
+      <button class="btn-login" onclick="openQrLogin()" style="margin-top:12px;background:linear-gradient(135deg,#60a5fa,#a78bfa)">扫码登录</button>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
-        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.2.4 更新</div>
-        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 发帖支持上传图片，最多 3 张，帖子卡片与详情页均可查看<br>· 提现流程接入已购未使用的提现券</div>
+        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.2.5 更新</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 登录入口与侧边抽屉新增扫码登录整页，可调起相机识别二维码<br>· 原有账号密码、邮箱、安全密钥登录方式保留</div>
       </div>
     </div>
 
@@ -483,6 +503,28 @@ option{background:#fff;color:#1f2937}
   </div>
 </div>
 
+<!-- ===== 扫码登录整页 ===== -->
+<div id="qrScanMask" class="qr-scan-mask" onclick="if(event.target===this)closeQrLogin()">
+  <div class="qr-scan-page">
+    <div class="qr-scan-head">
+      <div class="qr-scan-title">扫码登录</div>
+      <button class="qr-scan-close" onclick="closeQrLogin()" aria-label="关闭">✕</button>
+    </div>
+    <div class="qr-video-wrap">
+      <video id="qrVideo" autoplay playsinline muted></video>
+      <div class="qr-frame"></div>
+      <span class="qr-corner tl"></span><span class="qr-corner tr"></span><span class="qr-corner bl"></span><span class="qr-corner br"></span>
+    </div>
+    <div id="qrStatus" class="qr-status">正在请求相机权限，请将二维码放入框内</div>
+    <div class="qr-actions">
+      <button class="qr-action" onclick="document.getElementById('qrFileInput').click()">从相册识别</button>
+      <button class="qr-action" onclick="restartQrCamera()">重新打开相机</button>
+      <input id="qrFileInput" type="file" accept="image/*" class="qr-hidden" onchange="qrPickFile(event)">
+      <canvas id="qrCanvas" class="qr-hidden"></canvas>
+    </div>
+  </div>
+</div>
+
 <!-- ===== 管理后台 ===== -->
 <div id="app">
   <div class="topbar">
@@ -522,6 +564,7 @@ option{background:#fff;color:#1f2937}
       <div class="drawer-item" onclick="openAppWelfare()"><span class="di-ico">⬇</span>App 福利</div>
       <div class="drawer-item" onclick="openQqGroup()"><span class="di-ico">👥</span>官方 QQ 群</div>
       <div class="drawer-item" onclick="openFeedback()"><span class="di-ico">❗</span>意见反馈</div>
+      <div class="drawer-item" onclick="closeDrawer();openQrLogin()"><span class="di-ico">◉</span>扫码登录</div>
       <div class="drawer-item" onclick="closeDrawer();openDevCenter()"><span class="di-ico">‹›</span>开发者中心</div>
     </div>
     <div class="drawer-foot">
@@ -562,7 +605,7 @@ option{background:#fff;color:#1f2937}
         <span style="font-size:14px;color:#1f2937">关于恒擎云</span>
         <span style="display:flex;align-items:center;gap:5px">
           <span style="font-size:10px;color:#6b7280">点击3次即可查看更新日志</span>
-          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.2.4</span>
+          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.2.5</span>
         </span>
       </div>
       <button onclick="closeSettings();doLogout()" style="width:100%;margin-top:16px;padding:13px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer">退出登录</button>
@@ -1317,7 +1360,7 @@ option{background:#fff;color:#1f2937}
             <div style="font-size:11px;color:#6b7280;margin-top:3px">设置 · 连点版本号 3 次进入</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.2.4</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.2.5</span>
             <button onclick="closeChangelog()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
           </div>
         </div>
@@ -2347,6 +2390,133 @@ async function doRecover(){
   if(isBanned(u)){ err.textContent = '该账号已被封禁，无法登录'; return; }
   sessionStorage.setItem('zx_user', u);
   showApp(u);
+}
+
+/* ===== 扫码登录：相机 / 相册识别 ===== */
+let qrStream = null;
+let qrTimer = null;
+let qrBusy = false;
+let qrDetector = null;
+function setQrStatus(text){ const el = document.getElementById('qrStatus'); if(el) el.textContent = text; }
+async function openQrLogin(){
+  qrBusy = false;
+  document.getElementById('qrScanMask').style.display = 'flex';
+  await startQrCamera();
+}
+function stopQrCamera(){
+  if(qrTimer){ clearInterval(qrTimer); qrTimer = null; }
+  if(qrStream){ qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  const video = document.getElementById('qrVideo');
+  if(video) video.srcObject = null;
+}
+function closeQrLogin(){ stopQrCamera(); document.getElementById('qrScanMask').style.display = 'none'; }
+function restartQrCamera(){ stopQrCamera(); qrBusy = false; startQrCamera(); }
+async function startQrCamera(){
+  const video = document.getElementById('qrVideo');
+  setQrStatus('正在请求相机权限，请将二维码放入框内');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setQrStatus('当前浏览器不支持相机，可改用相册识别');
+    return;
+  }
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    video.srcObject = qrStream;
+    await video.play();
+    if('BarcodeDetector' in window){
+      try { qrDetector = new BarcodeDetector({ formats: ['qr_code'] }); } catch(e){ qrDetector = null; }
+    }
+    if(qrTimer) clearInterval(qrTimer);
+    qrTimer = setInterval(detectQrVideo, 300);
+  } catch(e){
+    setQrStatus('相机权限不可用，可点击「从相册识别」');
+  }
+}
+function detectQrCanvas(source){
+  const canvas = document.getElementById('qrCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const w = source.videoWidth || source.naturalWidth || 0;
+  const h = source.videoHeight || source.naturalHeight || 0;
+  if(!w || !h || !window.jsQR) return null;
+  canvas.width = w; canvas.height = h;
+  ctx.drawImage(source, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const qr = jsQR(img.data, w, h, { inverse: true });
+  return qr && qr.data ? qr.data : null;
+}
+async function detectQrVideo(){
+  const video = document.getElementById('qrVideo');
+  if(!video || video.readyState < 2 || !video.videoWidth) return;
+  let code = null;
+  try {
+    if(qrDetector){
+      const codes = await qrDetector.detect(video);
+      code = codes && codes[0] ? codes[0].rawValue : null;
+    }
+    if(!code && window.jsQR) code = detectQrCanvas(video);
+  } catch(e){ code = null; }
+  if(code) handleQrLogin(code);
+}
+async function qrPickFile(event){
+  const file = event.target.files && event.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  img.onload = async () => {
+    let code = null;
+    try {
+      if(qrDetector){
+        const codes = await qrDetector.detect(img);
+        code = codes && codes[0] ? codes[0].rawValue : null;
+      }
+      if(!code && window.jsQR) code = detectQrCanvas(img);
+    } catch(e){ code = null; }
+    URL.revokeObjectURL(img.src);
+    event.target.value = '';
+    if(code) handleQrLogin(code);
+    else setQrStatus('未识别到二维码，请更换清晰图片');
+  };
+  img.onerror = () => { URL.revokeObjectURL(img.src); event.target.value = ''; setQrStatus('图片读取失败'); };
+  img.src = URL.createObjectURL(file);
+}
+function parseQrCode(code){
+  const text = String(code || '').trim();
+  let uid = '', secret = '', method = 'key';
+  if(text.startsWith('HXLOGIN:')){
+    const parts = text.split(':');
+    uid = parts[1] || ''; secret = parts[2] || ''; method = parts[3] || 'key';
+  } else {
+    try {
+      const url = new URL(text);
+      uid = url.searchParams.get('uid') || url.searchParams.get('u') || '';
+      secret = url.searchParams.get('key') || url.searchParams.get('password') || '';
+      method = url.searchParams.get('method') || (url.searchParams.get('password') ? 'pwd' : 'key');
+    } catch(e){}
+  }
+  if(!uid || !secret) return null;
+  return { uid: String(uid), secret: String(secret), method };
+}
+async function handleQrLogin(code){
+  if(qrBusy) return;
+  const parsed = parseQrCode(code);
+  if(!parsed){ setQrStatus('二维码格式不正确'); return; }
+  qrBusy = true;
+  stopQrCamera();
+  setQrStatus('正在校验账号…');
+  await loadRemoteAccounts();
+  const acc = ACCOUNTS[parsed.uid];
+  if(!acc){ setQrStatus('账号不存在'); qrBusy = false; return; }
+  const secretHash = await sha256(parsed.secret);
+  let ok = false;
+  if(acc.hash) ok = secretHash === acc.hash;
+  if(!ok && acc.keyHash) ok = secretHash === acc.keyHash;
+  if(!ok && !acc.keyHash) ok = parsed.secret === acc.key;
+  if(!ok){ setQrStatus('密钥或密码错误'); qrBusy = false; return; }
+  await loadBans();
+  if(isBanned(parsed.uid)){ setQrStatus('该账号已被封禁，无法登录'); qrBusy = false; return; }
+  sessionStorage.setItem('zx_user', parsed.uid);
+  try { localStorage.setItem('zx_saved_login', JSON.stringify({ uid: parsed.uid, ts: Date.now() })); } catch(e){}
+  logAct('login', parsed.uid, '扫码登录成功');
+  closeQrLogin();
+  showApp(parsed.uid);
 }
 
 /* ===== 邮箱重置密码（后端登记：申请 / 校验 / 提交） ===== */
@@ -4162,7 +4332,7 @@ async function openAppWelfare(){
   const apkUrl = 'zhanxu-cloud.apk';
   const ok = await glassOpen({
     title: 'App 福利',
-    msg: '恒擎云 Android 套壳版 v1.2.4（约 17 KB）\nWebView 容器，登录态、数据与网页端互通。\n\n点击「下载安装」获取 APK；若浏览器提示风险，选择“仍要下载”，并在系统设置里允许本次安装未知应用。',
+    msg: '恒擎云 Android 套壳版 v1.2.5（约 17 KB）\nWebView 容器，登录态、数据与网页端互通。\n\n点击「下载安装」获取 APK；若浏览器提示风险，选择“仍要下载”，并在系统设置里允许本次安装未知应用。',
     okText: '下载安装',
     cancel: true
   });
@@ -5120,6 +5290,11 @@ async function renderMyTickets(){
 // ===== 更新日志 =====
 function renderChangelog(){
   const logs = [
+    { ver: 'v1.2.5', date: '2026-11-29', items: [
+      '登录入口与侧边抽屉新增扫码登录整页，可调起相机识别二维码',
+      '支持相册图片二维码识别，保留账号密码、邮箱与安全密钥登录',
+      '扫码识别后按账号安全密钥或密码校验，通过后直接进入应用'
+    ]},
     { ver: 'v1.2.4', date: '2026-11-29', items: [
       '发帖支持上传图片，最多 3 张，帖子卡片和详情页均可查看',
       '提现流程增加已购未使用提现券选择步骤',
