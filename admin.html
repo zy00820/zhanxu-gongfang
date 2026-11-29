@@ -383,8 +383,8 @@ option{background:#fff;color:#1f2937}
         <a onclick="showRegister()" style="color:#2563eb;font-size:12px;cursor:pointer;text-decoration:underline">没有账号？立即注册</a>
       </div>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
-        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.2.3 更新</div>
-        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 群管理拆为独立整页，昵称修改、群审核、成员管理分页处理<br>· 群昵称可单独保存，入群申请与成员权限保持群主/管理员分级</div>
+        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.2.4 更新</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 发帖支持上传图片，最多 3 张，帖子卡片与详情页均可查看<br>· 提现流程接入已购未使用的提现券</div>
       </div>
     </div>
 
@@ -562,7 +562,7 @@ option{background:#fff;color:#1f2937}
         <span style="font-size:14px;color:#1f2937">关于恒擎云</span>
         <span style="display:flex;align-items:center;gap:5px">
           <span style="font-size:10px;color:#6b7280">点击3次即可查看更新日志</span>
-          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.2.3</span>
+          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.2.4</span>
         </span>
       </div>
       <button onclick="closeSettings();doLogout()" style="width:100%;margin-top:16px;padding:13px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer">退出登录</button>
@@ -1315,7 +1315,7 @@ option{background:#fff;color:#1f2937}
             <div style="font-size:11px;color:#6b7280;margin-top:3px">设置 · 连点版本号 3 次进入</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.2.3</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.2.4</span>
             <button onclick="closeChangelog()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
           </div>
         </div>
@@ -1703,6 +1703,12 @@ option{background:#fff;color:#1f2937}
       <div id="peMentionPanel" style="display:none;margin-bottom:8px;max-height:160px;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:rgba(255,255,255,0.04);padding:6px"></div>
       <textarea id="pePostContent" rows="6" maxlength="500" oninput="peSyncCount()" placeholder="分享你的想法…（可 @提及、#话题）" style="width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(115,184,255,0.2);border-radius:10px;color:#1f2937;font-size:14px;font-family:inherit;line-height:1.6;padding:11px 13px;outline:none;resize:none"></textarea>
       <div style="text-align:right;font-size:11px;color:#6b7280;margin:6px 0"><span id="peCount">0</span>/500</div>
+      <div style="margin-bottom:10px">
+        <input id="pePostImages" type="file" accept="image/png,image/jpeg,image/webp" multiple onchange="pePickImages(event)" style="width:100%;font-size:12px;color:#6b7280">
+        <div id="peImagePreview" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px"></div>
+        <div id="peImageProgress" style="display:none;margin-top:8px;font-size:11px;color:#2563eb"></div>
+        <div style="font-size:11px;color:#6b7280;margin-top:6px">最多上传 3 张，支持 PNG / JPG / WebP，单张不超过 1MB</div>
+      </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid rgba(255,255,255,0.08)">
         <div><div style="color:#1f2937;font-size:14px">抽奖</div><div style="font-size:11px;color:#6b7280">发帖者可开启或关闭抽奖</div></div>
         <button id="peLotteryBtn" onclick="peToggleLottery()" style="padding:6px 14px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">关闭</button>
@@ -2695,6 +2701,7 @@ function discoverItemHtml(x){
 const GH_DEV_PATH = 'dev-records.json';
 const GH_DEV_AUTH_PATH = 'dev-auth-records.json';
 const GH_UPLOAD_DIR = 'dev-uploads/';
+const GH_POST_UPLOAD_DIR = 'post-uploads/';
 let devCache = [];
 let devLoaded = false;
 let devAuthCache = [];
@@ -4153,7 +4160,7 @@ async function openAppWelfare(){
   const apkUrl = 'zhanxu-cloud.apk';
   const ok = await glassOpen({
     title: 'App 福利',
-    msg: '恒擎云 Android 套壳版 v1.2.3（约 17 KB）\nWebView 容器，登录态、数据与网页端互通。\n\n点击「下载安装」获取 APK；若浏览器提示风险，选择“仍要下载”，并在系统设置里允许本次安装未知应用。',
+    msg: '恒擎云 Android 套壳版 v1.2.4（约 17 KB）\nWebView 容器，登录态、数据与网页端互通。\n\n点击「下载安装」获取 APK；若浏览器提示风险，选择“仍要下载”，并在系统设置里允许本次安装未知应用。',
     okText: '下载安装',
     cancel: true
   });
@@ -4293,6 +4300,7 @@ function postCardHtml(p){
     </div>
     ${p.title ? '<div style="font-size:14px;font-weight:600;color:#111827;margin-bottom:6px">'+String(p.title).replace(/</g,'&lt;')+'</div>' : ''}
     <div class="post-content">${peRenderText(p.content)}</div>
+    ${postImagesHtml(p)}
     ${p.lottery && p.lottery.on ? '<div style="font-size:11px;color:#34d399;margin-bottom:8px">'+lotteryCard(p)+'</div>' : ''}
     <div class="post-actions">
       <span style="color:${liked?'#f472b6':'inherit'}">${liked?'♥':'♡'} ${likes}</span>
@@ -4399,6 +4407,7 @@ function renderPostDetail(){
     '</div>'+
     (p.title ? '<div style="font-size:16px;font-weight:600;color:#111827;margin:10px 0 6px">'+String(p.title).replace(/</g,'&lt;')+'</div>' : '')+
     '<div class="post-content" style="margin-bottom:12px">'+peRenderText(p.content)+'</div>'+
+    postImagesHtml(p)+
     lotteryHtml+
     '<div class="post-actions" style="margin-bottom:12px">'+
       '<span onclick="toggleLike(\''+pid+'\')" style="cursor:pointer;color:'+(liked?'#f472b6':'inherit')+'">'+(liked?'♥':'♡')+' '+likes+' 赞</span>'+
@@ -4542,9 +4551,9 @@ async function loadAndRenderPosts(force){
 const POST_INTERVAL_MS = 15000; // 发帖间隔 15 秒
 // ===== 发帖两步流程：话题 -> 标题/内容/抽奖 =====
 const PE_TOPICS = ['综合','技术','生活','求助','活动','闲聊'];
-let peState = { topic: null, lottery: false };
+let peState = { topic: null, lottery: false, images: [], pendingFiles: [] };
 function openPostEditor(){
-  peState = { topic: null, lottery: false };
+  peState = { topic: null, lottery: false, images: [], pendingFiles: [] };
   document.getElementById('pePostTitle').value = '';
   document.getElementById('pePostContent').value = '';
   document.getElementById('pePrizeName').value = '';
@@ -4552,6 +4561,11 @@ function openPostEditor(){
   document.getElementById('peDrawAt').value = '';
   document.getElementById('peCount').textContent = '0';
   document.getElementById('pePrizeWrap').style.display = 'none';
+  const imgInput = document.getElementById('pePostImages');
+  if(imgInput) imgInput.value = '';
+  renderPeImagePreview();
+  const imgProg = document.getElementById('peImageProgress');
+  if(imgProg) imgProg.style.display = 'none';
   const lb = document.getElementById('peLotteryBtn');
   lb.textContent = '关闭'; lb.style.background = 'rgba(255,255,255,0.06)';
   document.getElementById('peMentionPanel').style.display = 'none';
@@ -4607,6 +4621,62 @@ function peInsertHash(){
   ta.focus(); peSyncCount();
 }
 function peSyncCount(){ document.getElementById('peCount').textContent = document.getElementById('pePostContent').value.length; }
+function pePickImages(e){
+  const files = Array.from(e.target.files || []);
+  const next = peState.pendingFiles.slice();
+  for(const file of files){
+    if(!/^image\/(png|jpe?g|webp)$/i.test(file.type) && !/\.(png|jpe?g|webp)$/i.test(file.name)){ toastMsg('仅支持 PNG / JPG / WebP 图片'); continue; }
+    if(file.size > 1024 * 1024){ toastMsg('单张图片不能超过 1MB'); continue; }
+    if(next.length >= 3){ toastMsg('最多上传 3 张图片'); break; }
+    next.push({ file: file, preview: URL.createObjectURL(file) });
+  }
+  peState.pendingFiles = next.slice(0, 3);
+  e.target.value = '';
+  renderPeImagePreview();
+}
+function removePeImage(index){
+  const item = peState.pendingFiles[index];
+  if(item && item.preview && item.preview.startsWith('blob:')) URL.revokeObjectURL(item.preview);
+  peState.pendingFiles.splice(index, 1);
+  renderPeImagePreview();
+}
+function renderPeImagePreview(){
+  const box = document.getElementById('peImagePreview');
+  if(!box) return;
+  if(!peState.pendingFiles.length){ box.innerHTML = ''; return; }
+  box.innerHTML = peState.pendingFiles.map((item, i) =>
+    '<div style="position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.12)">' +
+      '<img src="' + item.preview + '" style="width:100%;height:100%;object-fit:cover" alt="帖子图片预览">' +
+      '<button type="button" onclick="removePeImage(' + i + ')" style="position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;font-size:13px;cursor:pointer">×</button>' +
+    '</div>').join('');
+}
+async function uploadPeImages(){
+  if(!peState.pendingFiles.length) return [];
+  const prog = document.getElementById('peImageProgress');
+  const results = [];
+  for(let i = 0; i < peState.pendingFiles.length; i++){
+    const item = peState.pendingFiles[i];
+    if(prog){ prog.style.display = 'block'; prog.textContent = '正在上传图片 ' + (i + 1) + '/' + peState.pendingFiles.length + '…'; }
+    const b64 = await readFileWithProgress(item.file, ()=>{});
+    const path = GH_POST_UPLOAD_DIR + Date.now() + '-' + i + '-' + devSafeName(item.file.name);
+    const r = await uploadGhWithProgress(path, { message: 'upload post image', content: b64 }, p=>{
+      if(prog) prog.textContent = '正在上传图片 ' + (i + 1) + '/' + peState.pendingFiles.length + ' ' + p + '%';
+    });
+    if(!r.ok) throw new Error('图片上传失败，请检查网络');
+    results.push(GH_RAW + path.split('/').map(encodeURIComponent).join('/'));
+  }
+  if(prog) prog.style.display = 'none';
+  return results;
+}
+function postImagesHtml(p){
+  const imgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+  if(!imgs.length) return '';
+  return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0">' + imgs.map(url =>
+    '<a href="' + String(url).replace(/"/g,'&quot;') + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="display:block;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.1)">' +
+      '<img src="' + String(url).replace(/"/g,'&quot;') + '" style="width:100%;height:100%;object-fit:cover" alt="帖子图片">' +
+    '</a>'
+  ).join('') + '</div>';
+}
 function peRenderText(text){
   const esc = String(text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   return esc.replace(/(@[^\s#@]+|#[^\s#@]+)/g, m => m[0] === '@'
@@ -4713,9 +4783,14 @@ async function submitPostV2(){
     if(!drawAt || drawAt <= Date.now()){ toastMsg('开奖时间需晚于当前时间'); return; }
     lottery = { on: true, prizeName: prizeName, count: count, drawAt: drawAt, drawAtStr: drawAtStr.replace('T', ' '), drawn: false, winner: null };
   }
+  let images = [];
+  if(peState.pendingFiles.length){
+    try { images = await uploadPeImages(); }
+    catch(e){ toastMsg(e.message || '图片上传失败'); return; }
+  }
   const rec = {
     uid: uid, name: acc.name || uid, tag: peState.topic,
-    title: title, content: content,
+    title: title, content: content, images: images,
     mentions: mentions, hashTags: hashTags,
     lottery: lottery,
     likes: 0, comments: 0, grad: 'linear-gradient(135deg,#60a5fa,#3b82f6)',
@@ -4933,6 +5008,11 @@ async function renderMyTickets(){
 // ===== 更新日志 =====
 function renderChangelog(){
   const logs = [
+    { ver: 'v1.2.4', date: '2026-11-29', items: [
+      '发帖支持上传图片，最多 3 张，帖子卡片和详情页均可查看',
+      '提现流程增加已购未使用提现券选择步骤',
+      '积分商城新增提现券分类，管理员与用户可用积分购买'
+    ]},
     { ver: 'v1.2.3', date: '2026-11-26', items: [
       '群设置新增独立“群管理”整页，群审核与管理成员并入该入口',
       '群昵称修改、群审核、管理成员分别使用独立整页 HTML',
@@ -8220,7 +8300,7 @@ function sbRowToPost(r){
   const p2 = n => String(n).padStart(2,'0');
   return {
     id: r.id, uid: r.uid, name: r.name, tag: r.tag, title: r.title, content: r.content,
-    mentions: r.mentions || [], hashTags: r.hashtags || [], lottery: r.lottery || null,
+    mentions: r.mentions || [], hashTags: r.hashtags || [], images: r.images || [], lottery: r.lottery || null,
     likes: r.likes || 0, comments: r.comments || 0,
     grad: r.grad || 'linear-gradient(135deg,#60a5fa,#3b82f6)',
     time: d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes()),
@@ -8313,6 +8393,7 @@ async function sbInsertPost(rec){
     uid: SB.uid,
     name: rec.name, tag: rec.tag, title: rec.title, content: rec.content,
     mentions: rec.mentions || [], hashtags: rec.hashTags || [],
+    images: rec.images || [],
     lottery: rec.lottery || null, likes: 0, comments: 0, grad: rec.grad,
     created_at: new Date(rec.ts).toISOString()
   });
