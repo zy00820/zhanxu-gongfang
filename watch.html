@@ -186,6 +186,30 @@ function nameOf(uid){
   const c = state.contacts[uid];
   return c ? (c.username || uid) : String(uid || '未命名');
 }
+function levelRank(c){
+  const lv = (c && (c.level || c.role)) || '用户';
+  if(lv === '超级管理员') return 0;
+  if(lv === '管理员') return 1;
+  return 2;
+}
+function watchIdOrder(){
+  return Object.entries(state.contacts)
+    .filter(([uid]) => uid)
+    .sort((x, y) => {
+      const ra = levelRank(x[1]), rb = levelRank(y[1]);
+      if(ra !== rb) return ra - rb;
+      const na = parseInt(x[0], 10), nb = parseInt(y[0], 10);
+      if(!isNaN(na) && !isNaN(nb)) return na - nb;
+      return String(x[0]).localeCompare(String(y[0]));
+    })
+    .map(([uid]) => String(uid));
+}
+function watchIdForUid(uid){
+  const order = watchIdOrder();
+  const idx = order.indexOf(String(uid));
+  if(idx < 0) return '';
+  return 'W' + String(idx + 1).padStart(3, '0');
+}
 
 function renderPosts(){
   const el = $('postsPanel'); clearChildren(el);
@@ -227,11 +251,13 @@ function renderDms(){
 function renderMe(){
   const el = $('mePanel'); clearChildren(el);
   const p = state.profile || { uid:state.uid, name:nameOf(state.uid), role:'user', level:'用户', balance:0, coin:0 };
+  const wid = watchIdForUid(state.uid) || '待分配';
   el.innerHTML = `
     <div class="profile">
       <div class="avatar">${esc((p.name || '我').charAt(0))}</div>
       <div class="p-name">${esc(p.name)}</div>
       <div class="p-uid">${esc(p.uid)}</div>
+      <div class="p-uid" style="color:#bfdbfe;font-weight:600;letter-spacing:2px">手表ID ${esc(wid)}</div>
       <div class="pills">
         <span class="pill">${esc(p.level || p.role || '用户')}</span>
         <span class="pill">手表精简版</span>

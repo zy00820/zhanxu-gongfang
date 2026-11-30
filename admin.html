@@ -1346,9 +1346,14 @@ option{background:#fff;color:#1f2937}
         <div id="noticeList"></div>
       </div>
 
-      <div class="card" id="dmPane-group" style="display:none;margin-bottom:12px;text-align:center;padding:28px 16px">
-        <div style="font-size:15px;font-weight:600;color:#1f2937;margin-bottom:8px">腕上畅聊</div>
-        <div style="font-size:12px;color:#6b7280;line-height:1.8">腕上畅聊功能开发中，暂未开放。</div>
+      <div class="card" id="dmPane-group" style="display:none;margin-bottom:12px;text-align:center;padding:24px 16px">
+        <div style="font-size:15px;font-weight:600;color:#1f2937;margin-bottom:14px">腕上畅聊</div>
+        <div id="watchIdBox" style="margin:0 auto 16px;max-width:280px;padding:16px 14px;border-radius:14px;background:rgba(115,184,255,0.08);border:1px solid rgba(115,184,255,0.22)">
+          <div style="font-size:12px;color:#6b7280;margin-bottom:6px">我的手表ID</div>
+          <div id="watchIdValue" style="font-size:22px;font-weight:700;letter-spacing:2px;color:#2563eb">--</div>
+          <div id="watchIdMeta" style="font-size:11px;color:#9ca3af;margin-top:6px">按超管优先顺序编号</div>
+        </div>
+        <div style="font-size:12px;color:#6b7280;line-height:1.8">其他功能开发中，暂未开放。</div>
       </div>
 
       <div class="card" id="dmPane-dm" style="display:none">
@@ -2176,6 +2181,7 @@ async function showApp(u){
   const myAvatar = document.getElementById('postMyAvatar');
   if(myAvatar) myAvatar.textContent = acc.name.charAt(0);
   if(needBoot) await bootLoadAll();
+  if(dmSub === 'group') renderWatchId();
   try { await handlePendingWatchPair(); } catch(e){}
 }
 function renderStaff(currentAcc){
@@ -6340,6 +6346,45 @@ function gotoDmTab(){
   renderDmCenterPage();
 }
 let dmSub = 'notice';
+function levelRank(a){
+  const lv = (a && a.level) || '用户';
+  if(lv === '超级管理员') return 0;
+  if(lv === '管理员') return 1;
+  return 2;
+}
+function watchIdOrder(){
+  return Object.entries(ACCOUNTS)
+    .filter(([uid]) => uid)
+    .sort((x, y) => {
+      const ra = levelRank(x[1]), rb = levelRank(y[1]);
+      if(ra !== rb) return ra - rb;
+      const na = parseInt(x[0], 10), nb = parseInt(y[0], 10);
+      if(!isNaN(na) && !isNaN(nb)) return na - nb;
+      return String(x[0]).localeCompare(String(y[0]));
+    })
+    .map(([uid]) => String(uid));
+}
+function watchIdForUid(uid){
+  const order = watchIdOrder();
+  const idx = order.indexOf(String(uid));
+  if(idx < 0) return '';
+  return 'W' + String(idx + 1).padStart(3, '0');
+}
+function renderWatchId(){
+  const uid = myUid();
+  const acc = ACCOUNTS[uid] || {};
+  const value = document.getElementById('watchIdValue');
+  const meta = document.getElementById('watchIdMeta');
+  if(!value) return;
+  const wid = watchIdForUid(uid);
+  if(!uid){
+    value.textContent = '--';
+    if(meta) meta.textContent = '登录后分配手表ID';
+    return;
+  }
+  value.textContent = wid || '待分配';
+  if(meta) meta.textContent = (acc.name || uid) + ' · ' + (acc.level || '用户');
+}
 function dmSubTab(k){
   dmSub = k;
   ['notice','group','dm'].forEach(v=>{
@@ -6355,6 +6400,7 @@ function dmSubTab(k){
   });
   if(k === 'notice') renderNotices();
   if(k === 'dm') renderDmCenterPage();
+  if(k === 'group') renderWatchId();
 }
 async function renderDmCenterPage(force){
   const me = myUid();
