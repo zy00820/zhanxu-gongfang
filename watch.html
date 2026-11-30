@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>恒擎云手表版</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23172033'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23bfdbfe'%3EH%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0f172a; --card:rgba(255,255,255,.08); --card2:rgba(255,255,255,.12);
+  --text:#f8fafc; --muted:#94a3b8; --blue:#60a5fa; --line:rgba(148,163,184,.2);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#111827;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+.watch{width:390px;height:450px;overflow:hidden;position:relative;background:linear-gradient(180deg,#172033 0%,#0f172a 100%);border-radius:28px}
+.screen{position:absolute;inset:0;padding:16px 14px;display:none;flex-direction:column}
+.screen.active{display:flex}
+.top{font-size:17px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.sub{font-size:12px;color:var(--muted)}
+.qr-box{margin:14px auto 8px;width:248px;height:248px;background:#fff;border-radius:24px;padding:12px;display:flex;align-items:center;justify-content:center}
+.qr-box canvas{width:100%;height:100%}
+.code{text-align:center;font-size:18px;letter-spacing:4px;font-weight:700;color:var(--blue)}
+.status{text-align:center;font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
+.btn{border:1px solid rgba(96,165,250,.35);background:rgba(96,165,250,.14);color:#bfdbfe;border-radius:14px;padding:10px 14px;font-size:13px;min-height:44px}
+.deck{flex:1;overflow-x:auto;scroll-snap-type:x mandatory;display:flex;gap:0}
+.panel{min-width:362px;width:362px;scroll-snap-align:start;overflow-y:auto;padding-bottom:14px}
+.dotbar{height:18px;display:flex;align-items:center;justify-content:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(148,163,184,.4)}
+.dot.on{background:var(--blue);width:16px;border-radius:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:6px}
+.card-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.card-text{font-size:12px;line-height:1.6;color:#dbeafe;margin-top:6px;word-break:break-word}
+.empty{text-align:center;color:var(--muted);font-size:12px;padding:28px 10px;line-height:1.7}
+.profile{display:flex;flex-direction:column;align-items:center;padding-top:18px}
+.avatar{width:62px;height:62px;border-radius:22px;background:rgba(96,165,250,.2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#bfdbfe;margin-bottom:12px}
+.p-name{font-size:18px;font-weight:700}
+.p-uid{font-size:12px;color:var(--muted);margin-top:4px}
+.pills{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;justify-content:center}
+.pill{font-size:11px;padding:5px 10px;border-radius:10px;background:var(--card2);color:#cbd5e1}
+.me-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:6px}
+.me-item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.me-item b{display:block;font-size:16px}
+.me-item span{font-size:11px;color:var(--muted)}
+.logout{margin-top:16px;width:100%}
+.row{display:flex;align-items:center;gap:10px}
+.peer{width:36px;height:36px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:14px;color:#bfdbfe}
+.peer-name{font-size:13px;font-weight:600}
+.peer-text{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+</style>
+</head>
+<body>
+<div class="watch">
+  <section id="loginScreen" class="screen active">
+    <div class="top"><text>恒擎云</text><span class="sub">手表版</span></div>
+    <div class="qr-box"><canvas id="qrCanvas" width="248" height="248"></canvas></div>
+    <div id="pairCode" class="code">------</div>
+    <div id="loginStatus" class="status">正在生成手表登录二维码…</div>
+    <button class="btn" id="refreshBtn" style="margin:12px auto 0">刷新二维码</button>
+  </section>
+
+  <section id="homeScreen" class="screen">
+    <div class="top"><text>帖子</text><span id="homeCount" class="sub"></span></div>
+    <div class="deck" id="deck">
+      <div class="panel" id="postsPanel"></div>
+      <div class="panel" id="dmsPanel"></div>
+      <div class="panel" id="mePanel"></div>
+    </div>
+    <div class="dotbar"><span class="dot on" data-i="0"></span><span class="dot" data-i="1"></span><span class="dot" data-i="2"></span></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const SB_URL = 'https://dtqvmhknipzqbuflutob.supabase.co';
+const SB_KEY = 'sb_publishable_csJKpjMoN2IN4Vezf6wfTw_jtQiEUF9';
+const SITE_BASE = 'https://zy00820.github.io/zhanxu-gongfang/';
+const state = { pair:'', uid:'', profile:null, posts:[], dms:[], contacts:{}, poll:null, active:0 };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function clearChildren(el){ while(el.firstChild) el.removeChild(el.firstChild); }
+
+async function rpc(fn, body){
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+    method:'POST',
+    headers:{ apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json();
+  if(data && data.error) throw new Error(data.error);
+  return data;
+}
+
+function qrPayload(code){ return SITE_BASE + 'admin.html?watch_pair=' + code; }
+function drawQr(payload){
+  const canvas = $('qrCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(!window.qrcode){ ctx.fillStyle = '#0f172a'; ctx.font = '14px sans-serif'; ctx.textAlign='center'; ctx.fillText('二维码加载失败',124,124); return; }
+  const qr = window.qrcode(0, 'M');
+  qr.addData(payload);
+  qr.make();
+  const n = qr.getModuleCount();
+  const cell = Math.floor(224 / n);
+  const off = 12;
+  ctx.fillStyle = '#111827';
+  for(let r=0;r<n;r++){
+    for(let c=0;c<n;c++){
+      if(qr.isDark(r,c)) ctx.fillRect(off + c*cell, off + r*cell, cell, cell);
+    }
+  }
+}
+
+function showLogin(){
+  $('homeScreen').classList.remove('active');
+  $('loginScreen').classList.add('active');
+}
+function showHome(){
+  $('loginScreen').classList.remove('active');
+  $('homeScreen').classList.add('active');
+}
+
+async function createPair(){
+  try{
+    const r = await rpc('create_watch_pair', { p_device:'iQOO Watch GT' });
+    state.pair = r.code;
+    localStorage.setItem('hq_watch_pair', state.pair);
+    const payload = SITE_BASE + 'admin.html?watch_pair=' + state.pair;
+    drawQr(payload);
+    $('pairCode').textContent = state.pair;
+    $('loginStatus').textContent = '请用手机扫码，并在手机上确认授权';
+    startPoll();
+  }catch(e){
+    $('loginStatus').textContent = '二维码生成失败，请点击刷新';
+  }
+}
+
+function startPoll(){
+  stopPoll();
+  state.poll = setInterval(pollStatus, 2000);
+  pollStatus();
+}
+function stopPoll(){ if(state.poll){ clearInterval(state.poll); state.poll = null; } }
+
+async function pollStatus(){
+  if(!state.pair) return;
+  try{
+    const r = await rpc('watch_pair_status', { p_code:state.pair });
+    if(r.status === 'approved'){
+      state.uid = r.uid;
+      localStorage.setItem('hq_watch_uid', state.uid);
+      stopPoll();
+      await loadAll();
+      showHome();
+    }else if(r.status === 'expired' || r.status === 'rejected'){
+      stopPoll();
+      $('loginStatus').textContent = '二维码已失效，请点击刷新';
+    }else{
+      $('loginStatus').textContent = '等待手机扫码授权…';
+    }
+  }catch(e){
+    $('loginStatus').textContent = '连接中，等待授权…';
+  }
+}
+
+async function loadAll(){
+  $('loginStatus').textContent = '正在加载手表数据…';
+  const [profile, posts, dms, contacts] = await Promise.all([
+    rpc('watch_profile', { p_code:state.pair }).catch(()=>null),
+    rpc('watch_posts', { p_code:state.pair }).catch(()=>[]),
+    rpc('watch_dms', { p_code:state.pair }).catch(()=>[]),
+    fetch(SB_URL + '/rest/v1/profiles?select=uid,username,level', { headers:{ apikey:SB_KEY, Authorization:'Bearer '+SB_KEY } }).then(r=>r.json()).catch(()=>[])
+  ]);
+  state.profile = profile;
+  state.posts = posts || [];
+  state.dms = dms || [];
+  state.contacts = {};
+  (contacts || []).forEach(c => { state.contacts[c.uid] = c; });
+  renderPosts(); renderDms(); renderMe();
+}
+
+function nameOf(uid){
+  const c = state.contacts[uid];
+  return c ? (c.username || uid) : String(uid || '未命名');
+}
+
+function renderPosts(){
+  const el = $('postsPanel'); clearChildren(el);
+  $('homeCount').textContent = state.posts.length + ' 条';
+  if(!state.posts.length){ el.innerHTML = '<div class="empty">暂无帖子<br>左滑查看私信</div>'; return; }
+  state.posts.slice(0,20).forEach(p => {
+    const card = document.createElement('div'); card.className = 'card';
+    const title = document.createElement('div'); title.className = 'card-title';
+    title.textContent = p.title || nameOf(p.uid);
+    const meta = document.createElement('div'); meta.className = 'card-meta';
+    const a = document.createElement('span'); a.textContent = nameOf(p.uid);
+    const b = document.createElement('span'); b.textContent = '赞 ' + (p.likes || 0);
+    const c = document.createElement('span'); c.textContent = '评 ' + (p.comments || 0);
+    meta.append(a,b,c);
+    const text = document.createElement('div'); text.className = 'card-text';
+    text.textContent = p.content || '';
+    card.append(title, meta, text); el.appendChild(card);
+  });
+}
+
+function renderDms(){
+  const el = $('dmsPanel'); clearChildren(el);
+  const map = new Map();
+  state.dms.forEach(m => {
+    const peer = m.from_uid === state.uid ? m.to_uid : m.from_uid;
+    if(!map.has(peer)) map.set(peer, m);
+  });
+  if(!map.size){ el.innerHTML = '<div class="empty">暂无私信<br>左滑查看我的</div>'; return; }
+  [...map.entries()].forEach(([peer, m]) => {
+    const card = document.createElement('div'); card.className = 'card row';
+    const av = document.createElement('div'); av.className = 'peer'; av.textContent = nameOf(peer).charAt(0) || '友';
+    const body = document.createElement('div'); body.style.flex = '1';
+    const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = nameOf(peer);
+    const text = document.createElement('div'); text.className = 'peer-text'; text.textContent = m.text || '';
+    body.append(name, text); card.append(av, body); el.appendChild(card);
+  });
+}
+
+function renderMe(){
+  const el = $('mePanel'); clearChildren(el);
+  const p = state.profile || { uid:state.uid, name:nameOf(state.uid), role:'user', level:'用户', balance:0, coin:0 };
+  el.innerHTML = `
+    <div class="profile">
+      <div class="avatar">${esc((p.name || '我').charAt(0))}</div>
+      <div class="p-name">${esc(p.name)}</div>
+      <div class="p-uid">${esc(p.uid)}</div>
+      <div class="pills">
+        <span class="pill">${esc(p.level || p.role || '用户')}</span>
+        <span class="pill">手表精简版</span>
+      </div>
+      <div class="me-grid">
+        <div class="me-item"><b>¥${Number(p.balance || 0).toFixed(2)}</b><span>余额</span></div>
+        <div class="me-item"><b>${Number(p.coin || 0)}</b><span>积分</span></div>
+      </div>
+      <button class="btn logout" id="logoutBtn">退出手表登录</button>
+    </div>`;
+  $('logoutBtn').onclick = () => {
+    localStorage.removeItem('hq_watch_pair'); localStorage.removeItem('hq_watch_uid');
+    state.pair = ''; state.uid = ''; stopPoll(); createPair(); showLogin();
+  };
+}
+
+function bindDeck(){
+  const deck = $('deck');
+  deck.addEventListener('scroll', () => {
+    const i = Math.round(deck.scrollLeft / 362);
+    state.active = i;
+    document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('on', idx === i));
+  });
+  $('refreshBtn').onclick = () => { localStorage.removeItem('hq_watch_pair'); state.pair=''; createPair(); };
+}
+
+async function init(){
+  bindDeck();
+  const savedPair = localStorage.getItem('hq_watch_pair') || '';
+  if(savedPair){
+    state.pair = savedPair;
+    try{
+      const r = await rpc('watch_pair_status', { p_code:savedPair });
+      if(r.status === 'approved'){
+        state.uid = r.uid; await loadAll(); showHome(); return;
+      }
+      if(r.status === 'pending'){
+        state.pair = savedPair;
+        drawQr(qrPayload(savedPair));
+        $('pairCode').textContent = savedPair;
+        startPoll();
+        return;
+      }
+    }catch(e){}
+  }
+  createPair();
+}
+init();
+</script>
+</body>
+</html>

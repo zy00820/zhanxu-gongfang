@@ -1,0 +1,238 @@
+<script>
+import { rpc, restGet, store, qrPayload, SB_URL, SB_KEY } from '../../common/api.js';
+
+export default {
+  data: {
+    loggedIn: false,
+    pairCode: '------',
+    qrUrl: '',
+    status: '正在生成手表登录二维码…',
+    posts: [],
+    dmThreads: [],
+    profile: { uid: '', name: '我', level: '用户', balance: 0, coin: 0 },
+    profileInitial: '我',
+    active: 0,
+    contacts: {}
+  },
+
+  onInit() {
+    this.pollTimer = null;
+    this.init();
+  },
+
+  async init() {
+    const savedPair = store.get('hq_watch_pair') || '';
+    if (savedPair) {
+      try {
+        const status = await rpc('watch_pair_status', { p_code: savedPair });
+        if (status.status === 'approved') {
+          this.pairCode = savedPair;
+          this.uid = status.uid;
+          await this.loadAll();
+          return;
+        }
+        if (status.status === 'pending') {
+          this.pairCode = savedPair;
+          this.startPoll();
+          return;
+        }
+      } catch (e) {}
+    }
+    await this.createPair();
+  },
+
+  async createPair() {
+    try {
+      const pair = await rpc('create_watch_pair', { p_device: 'iQOO Watch GT' });
+      this.pairCode = pair.code;
+      store.set('hq_watch_pair', pair.code);
+      const payload = qrPayload(pair.code);
+      this.qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=248x248&margin=8&data=' + encodeURIComponent(payload);
+      this.status = '请用手机扫码，并在手机上确认授权';
+      this.startPoll();
+    } catch (e) {
+      this.status = '二维码生成失败，请点击刷新';
+    }
+  },
+
+  startPoll() {
+    this.stopPoll();
+    this.pollTimer = setInterval(() => this.pollStatus(), 2000);
+    this.pollStatus();
+  },
+
+  stopPoll() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  },
+
+  async pollStatus() {
+    if (!this.pairCode) return;
+    try {
+      const status = await rpc('watch_pair_status', { p_code: this.pairCode });
+      if (status.status === 'approved') {
+        this.uid = status.uid;
+        store.set('hq_watch_uid', status.uid);
+        this.stopPoll();
+        await this.loadAll();
+      } else if (status.status === 'expired' || status.status === 'rejected') {
+        this.stopPoll();
+        this.status = '二维码已失效，请点击刷新';
+      } else {
+        this.status = '等待手机扫码授权…';
+      }
+    } catch (e) {
+      this.status = '连接中，等待授权…';
+    }
+  },
+
+  async loadAll() {
+    this.status = '正在加载手表数据…';
+    const [profile, posts, dms, contacts] = await Promise.all([
+      rpc('watch_profile', { p_code: this.pairCode }).catch(() => null),
+      rpc('watch_posts', { p_code: this.pairCode }).catch(() => []),
+      rpc('watch_dms', { p_code: this.pairCode }).catch(() => []),
+      restGet('/rest/v1/profiles?select=uid,username,level').catch(() => [])
+    ]);
+    this.profile = profile || { uid: this.uid, name: this.uid, level: '用户', balance: 0, coin: 0 };
+    this.profileInitial = (this.profile.name || '我').charAt(0);
+    this.posts = (posts || []).map((p) => ({ ...p, titleText: p.title || this.nameOf(p.uid) }));
+    this.contacts = {};
+    (contacts || []).forEach((c) => { this.contacts[c.uid] = c; });
+    this.dmThreads = this.groupDms(dms || []);
+    this.loggedIn = true;
+  },
+
+  nameOf(uid) {
+    const c = this.contacts[uid];
+    return c ? (c.username || uid) : String(uid || '未命名');
+  },
+
+  groupDms(dms) {
+    const map = new Map();
+    dms.forEach((m) => {
+      const peer = m.from_uid === this.uid ? m.to_uid : m.from_uid;
+      if (!map.has(peer)) {
+        map.set(peer, { peer: peer, text: m.text || '', from: m.from_uid, time: m.created_at });
+      }
+    });
+    return [...map.values()].map((x) => ({ ...x, name: this.nameOf(x.peer), initial: this.nameOf(x.peer).charAt(0) || '友' }));
+  },
+
+  onSwiperChange(e) {
+    this.active = e.index;
+  },
+
+  refreshPair() {
+    store.del('hq_watch_pair');
+    this.pairCode = '';
+    this.createPair();
+  },
+
+  logout() {
+    store.del('hq_watch_pair');
+    store.del('hq_watch_uid');
+    this.pairCode = '';
+    this.uid = '';
+    this.loggedIn = false;
+    this.createPair();
+  }
+};
+</script>
+
+<template>
+  <div class="watch-root">
+    <div class="screen" if="{{!loggedIn}}">
+      <div class="top"><text class="title">恒擎云</text><text class="sub">手表版</text></div>
+      <div class="qr-box"><image class="qr-image" src="{{qrUrl}}"></image></div>
+      <text class="code">{{pairCode}}</text>
+      <text class="status">{{status}}</text>
+      <input type="button" class="btn" value="刷新二维码" onclick="refreshPair" />
+    </div>
+
+    <div class="screen" else>
+      <div class="top"><text class="title">帖子</text><text class="sub">{{posts.length}} 条</text></div>
+      <swiper class="deck" index="{{active}}" onchange="onSwiperChange">
+        <div class="panel">
+          <div class="card" for="{{posts}}">
+            <text class="card-title">{{$item.titleText}}</text>
+            <div class="meta">
+              <text class="meta-item">{{$item.uid}}</text>
+              <text class="meta-item">赞 {{$item.likes || 0}}</text>
+              <text class="meta-item">评 {{$item.comments || 0}}</text>
+            </div>
+            <text class="card-text">{{$item.content || ''}}</text>
+          </div>
+          <div class="empty" if="{{posts.length === 0}}"><text>暂无帖子，左滑查看私信</text></div>
+        </div>
+
+        <div class="panel">
+          <div class="card row" for="{{dmThreads}}">
+            <div class="peer"><text>{{$item.initial}}</text></div>
+            <div class="flex-1">
+              <text class="peer-name">{{$item.name}}</text>
+              <text class="peer-text">{{$item.text}}</text>
+            </div>
+          </div>
+          <div class="empty" if="{{dmThreads.length === 0}}"><text>暂无私信，左滑查看我的</text></div>
+        </div>
+
+        <div class="panel">
+          <div class="profile">
+            <div class="avatar"><text>{{profileInitial}}</text></div>
+            <text class="p-name">{{profile.name}}</text>
+            <text class="p-uid">{{profile.uid}}</text>
+            <div class="pills">
+              <text class="pill">{{profile.level || profile.role || '用户'}}</text>
+              <text class="pill">手表精简版</text>
+            </div>
+            <div class="me-grid">
+              <div class="me-item"><text class="me-value">¥{{profile.balance || 0}}</text><text class="me-label">余额</text></div>
+              <div class="me-item"><text class="me-value">{{profile.coin || 0}}</text><text class="me-label">积分</text></div>
+            </div>
+            <input type="button" class="btn logout" value="退出手表登录" onclick="logout" />
+          </div>
+        </div>
+      </swiper>
+    </div>
+  </div>
+</template>
+
+<style>
+.watch-root { width: 390px; height: 450px; background-color: #0f172a; flex-direction: column; }
+.screen { width: 390px; height: 450px; padding: 16px 14px; flex-direction: column; }
+.top { width: 362px; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.title { font-size: 17px; font-weight: 700; color: #f8fafc; }
+.sub { font-size: 12px; color: #94a3b8; }
+.qr-box { width: 248px; height: 248px; margin: 14px auto 8px; background-color: #ffffff; border-radius: 24px; padding: 12px; align-items: center; justify-content: center; }
+.qr-image { width: 224px; height: 224px; }
+.code { margin-top: 8px; text-align: center; font-size: 18px; letter-spacing: 4px; font-weight: 700; color: #60a5fa; }
+.status { margin-top: 8px; text-align: center; font-size: 12px; color: #94a3b8; lines: 2; }
+.btn { margin: 12px auto 0; border: 1px solid rgba(96,165,250,.35); background-color: rgba(96,165,250,.14); color: #bfdbfe; border-radius: 14px; padding: 10px 14px; font-size: 13px; }
+.deck { flex: 1; width: 362px; }
+.panel { width: 362px; padding-bottom: 14px; }
+.card { background-color: rgba(255,255,255,.08); border: 1px solid rgba(148,163,184,.2); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.card-title { font-size: 14px; font-weight: 600; color: #f8fafc; margin-bottom: 6px; }
+.meta { flex-direction: row; }
+.meta-item { font-size: 11px; color: #94a3b8; margin-right: 10px; }
+.card-text { font-size: 12px; line-height: 1.6; color: #dbeafe; margin-top: 6px; }
+.empty { text-align: center; color: #94a3b8; font-size: 12px; padding: 28px 10px; lines: 2; }
+.row { flex-direction: row; align-items: center; }
+.flex-1 { flex: 1; }
+.peer { width: 36px; height: 36px; border-radius: 14px; background-color: rgba(255,255,255,.12); align-items: center; justify-content: center; font-size: 14px; color: #bfdbfe; margin-right: 10px; }
+.peer-name { font-size: 13px; font-weight: 600; color: #f8fafc; }
+.peer-text { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+.profile { flex-direction: column; align-items: center; padding-top: 18px; }
+.avatar { width: 62px; height: 62px; border-radius: 22px; background-color: rgba(96,165,250,.2); align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: #bfdbfe; margin-bottom: 12px; }
+.p-name { font-size: 18px; font-weight: 700; color: #f8fafc; }
+.p-uid { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.pills { flex-direction: row; margin: 12px 0; }
+.pill { font-size: 11px; padding: 5px 10px; border-radius: 10px; background-color: rgba(255,255,255,.12); color: #cbd5e1; margin-right: 8px; }
+.me-grid { flex-direction: row; width: 362px; }
+.me-item { width: 171px; background-color: rgba(255,255,255,.08); border: 1px solid rgba(148,163,184,.2); border-radius: 16px; padding: 12px; text-align: center; margin-right: 10px; }
+.me-value { font-size: 16px; font-weight: 700; color: #f8fafc; }
+.me-label { font-size: 11px; color: #94a3b8; }
+.logout { width: 362px; margin-top: 16px; }
+</style>

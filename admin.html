@@ -1958,6 +1958,45 @@ function checkAuth(){
   const u = sessionStorage.getItem('zx_user');
   if(u && ACCOUNTS[u]){ showApp(u); } else { showLogin(); }
 }
+
+let _pendingWatchPair = '';
+function watchPairCodeFromText(text){
+  const t = String(text || '').trim();
+  try { const u = new URL(t); return u.searchParams.get('watch_pair') || u.searchParams.get('pair') || ''; } catch(e){}
+  const m = t.match(/watch_pair=([A-Za-z0-9]{6})/);
+  return m ? m[1] : '';
+}
+function watchPairFromUrl(){
+  try { return new URL(location.href).searchParams.get('watch_pair') || ''; } catch(e){ return ''; }
+}
+async function handlePendingWatchPair(){
+  const code = _pendingWatchPair || watchPairFromUrl();
+  if(!code) return;
+  if(!SB.client){ try { await sbBoot(); } catch(e){} }
+  if(!SB.uid && SB.session){ try { await sbResolveProfile(); } catch(e){} }
+  if(!SB.uid){
+    _pendingWatchPair = code;
+    await glassAlert('手表登录授权', '请先登录当前账号，再返回扫码完成手表授权。');
+    showLogin();
+    return;
+  }
+  const ok = await glassConfirm('手表登录授权', '设备：iQOO Watch GT\n配对码：' + code + '\n确认使用当前账号授权手表登录吗？');
+  if(!ok){ _pendingWatchPair = ''; return; }
+  const r = await SB.client.rpc('approve_watch_pair', { p_code: code });
+  if(r.error){ toastMsg(r.error.message || '授权失败'); return; }
+  _pendingWatchPair = '';
+  toastMsg('手表已授权，可在手表端查看');
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete('watch_pair');
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch(e){}
+}
+async function approveWatchPairFromScan(code){
+  closeQrLogin();
+  _pendingWatchPair = code;
+  await handlePendingWatchPair();
+}
 const AGREEMENT_TEXT = '欢迎使用恒擎云。使用本应用即表示您同意以下条款：\n1. 账号：您应妥善保管账号与密码，因本人泄露或转借造成的损失自行承担。\n2. 内容：您发布的帖子、评论、私信等应遵守法律法规，不得发布违规、侵权、骚扰或虚假信息。\n3. 规范：禁止恶意刷屏、骚扰他人、诈骗、传播违规资源或破坏平台秩序的行为。\n4. 管理：平台有权对违规内容进行删除，并对违规账号采取提醒、限制功能或封禁等措施。\n5. 责任：用户对自己发布的内容负责，因内容引发的纠纷由发布者承担相应责任。\n6. 本协议可能随版本更新调整，最终解释权归恒擎云运营团队所有。';
 const PRIVACY_TEXT = '1. 收集信息：我们记录账号、昵称、发帖、私信、签到、抽奖、点赞评论等功能所必需的信息，用于登录识别、内容展示与数据同步。\n2. 信息使用：信息仅用于本应用的功能运行与内部管理，不用于无关的商业推广。\n3. 信息保护：除法律法规要求或征得您本人同意外，不向任何第三方披露您的私信、账号资料与互动数据。\n4. 信息存储：数据保存在仓库与浏览器本地缓存中；退出登录不会删除历史记录，如需删除本人内容请联系管理员。\n5. 您的权利：您可以修改昵称、管理本人发布的内容；涉及账号注销请联系超级管理员处理。\n6. 政策更新：本政策可能随版本调整，更新后将在应用内公示。';
 const DEV_AGREEMENT_TEXT = '1. 开发者须保证上传的应用 / 表盘为原创或已获得合法授权，不含违规、侵权或恶意代码。\n2. 作品需符合 blue os 规范，经超管审核通过后方可上架；违规作品将被下架并限制权限。\n3. 开发者对自己作品的内容、稳定性与售后负责，平台不承担作品引发的纠纷责任。\n4. 上架作品的分成与结算以平台公告为准，开发者不得绕过平台进行私下交易。\n5. 平台有权根据审核与运营情况调整作品状态，并保留最终解释权。';
@@ -2065,6 +2104,7 @@ async function showApp(u){
   const myAvatar = document.getElementById('postMyAvatar');
   if(myAvatar) myAvatar.textContent = acc.name.charAt(0);
   if(needBoot) await bootLoadAll();
+  try { await handlePendingWatchPair(); } catch(e){}
 }
 function renderStaff(currentAcc){
   const isSuper = currentAcc.level === '超级管理员';
@@ -2300,6 +2340,7 @@ async function autoLogin(){
     setTimeout(()=>toastMsg('已自动登录：' + (acc.name || s.uid)), 600);
   } catch(e){}
 }
+try { _pendingWatchPair = watchPairFromUrl(); } catch(e){}
 setTimeout(autoLogin, 900);
 setTimeout(()=>{ loadWallets().then(()=>{ try { renderStaff(ACCOUNTS[myUid()] || {level:''}); } catch(e){} }); }, 600);
 function doLogout(){
@@ -2496,6 +2537,8 @@ function parseQrCode(code){
 }
 async function handleQrLogin(code){
   if(qrBusy) return;
+  const watchCode = watchPairCodeFromText(code);
+  if(watchCode){ await approveWatchPairFromScan(watchCode); return; }
   const parsed = parseQrCode(code);
   if(!parsed){ setQrStatus('二维码格式不正确'); return; }
   qrBusy = true;
