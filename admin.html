@@ -1346,14 +1346,59 @@ option{background:#fff;color:#1f2937}
         <div id="noticeList"></div>
       </div>
 
-      <div class="card" id="dmPane-group" style="display:none;margin-bottom:12px;text-align:center;padding:24px 16px">
-        <div style="font-size:15px;font-weight:600;color:#1f2937;margin-bottom:14px">腕上畅聊</div>
-        <div id="watchIdBox" style="margin:0 auto 16px;max-width:280px;padding:16px 14px;border-radius:14px;background:rgba(115,184,255,0.08);border:1px solid rgba(115,184,255,0.22)">
+      <div class="card" id="dmPane-group" style="display:none;margin-bottom:12px;padding:20px 16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div style="font-size:15px;font-weight:600;color:#1f2937">腕上畅聊</div>
+          <button onclick="openFriendMenu(event)" aria-label="更多" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#374151;font-size:18px;cursor:pointer">☰</button>
+        </div>
+        <div id="watchIdBox" style="margin:0 auto 16px;max-width:280px;padding:16px 14px;border-radius:14px;background:rgba(115,184,255,0.08);border:1px solid rgba(115,184,255,0.22);text-align:center">
           <div style="font-size:12px;color:#6b7280;margin-bottom:6px">我的手表ID</div>
           <div id="watchIdValue" style="font-size:22px;font-weight:700;letter-spacing:2px;color:#2563eb">--</div>
-          <div id="watchIdMeta" style="font-size:11px;color:#9ca3af;margin-top:6px">按超管优先顺序编号</div>
+          <div id="watchIdMeta" style="font-size:11px;color:#9ca3af;margin-top:6px">编号固定不变</div>
         </div>
-        <div style="font-size:12px;color:#6b7280;line-height:1.8">其他功能开发中，暂未开放。</div>
+        <div id="friendSummary" style="font-size:12px;color:#6b7280;line-height:1.8;text-align:center"></div>
+        <div style="font-size:12px;color:#6b7280;line-height:1.8;text-align:center;margin-top:8px">其他功能开发中，暂未开放。</div>
+      </div>
+
+      <!-- 好友菜单浮层 -->
+      <div id="friendMenuMask" onclick="if(event.target===this)closeFriendMenu()" style="display:none;position:fixed;inset:0;z-index:218;background:rgba(0,0,0,0.35)">
+        <div style="position:absolute;right:16px;top:72px;min-width:160px;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,0.25);padding:8px">
+          <div onclick="closeFriendMenu();openAddFriend()" style="padding:12px 14px;border-radius:10px;font-size:14px;color:#1f2937;cursor:pointer">加好友</div>
+          <div onclick="closeFriendMenu();openFriendReview()" style="padding:12px 14px;border-radius:10px;font-size:14px;color:#1f2937;cursor:pointer">好友审核</div>
+        </div>
+      </div>
+
+      <!-- 加好友（单页） -->
+      <div id="friendAddMask" onclick="if(event.target===this)closeAddFriend()" style="display:none;position:fixed;inset:0;z-index:219;background:#ffffff">
+        <div style="position:absolute;inset:0;max-width:600px;margin:0 auto;display:flex;flex-direction:column;background:#ffffff">
+          <div style="display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid #eef0f4;background:#ffffff">
+            <button onclick="closeAddFriend()" style="padding:7px 12px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;color:#6b7280;font-size:12px;cursor:pointer">返回</button>
+            <div style="flex:1;font-size:15px;color:#111827;font-weight:600;text-align:center">加好友</div>
+            <div style="width:58px"></div>
+          </div>
+          <div style="flex:1;overflow-y:auto;padding:24px 18px">
+            <div style="max-width:420px;margin:0 auto">
+              <label style="display:block;font-size:13px;color:#374151;font-weight:600;margin-bottom:8px">好友账号 / 手表ID</label>
+              <input id="friendTarget" inputmode="text" placeholder="输入对方账号或手表ID" onkeydown="if(event.key==='Enter')submitFriendRequest()" style="width:100%;padding:13px 14px;background:#f8f9fb;border:1px solid #e5e7eb;border-radius:12px;color:#111827;font-size:16px;outline:none">
+              <div id="friendAddErr" style="min-height:20px;margin-top:8px;font-size:12px;color:#ef4444"></div>
+              <button id="friendAddBtn" onclick="submitFriendRequest()" style="width:100%;margin-top:14px;padding:13px;background:#2563eb;border:none;color:#fff;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer">发送好友申请</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 好友审核（单页） -->
+      <div id="friendReviewMask" onclick="if(event.target===this)closeFriendReview()" style="display:none;position:fixed;inset:0;z-index:219;background:#ffffff">
+        <div style="position:absolute;inset:0;max-width:600px;margin:0 auto;display:flex;flex-direction:column;background:#ffffff">
+          <div style="display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid #eef0f4;background:#ffffff">
+            <button onclick="closeFriendReview()" style="padding:7px 12px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;color:#6b7280;font-size:12px;cursor:pointer">返回</button>
+            <div style="flex:1;font-size:15px;color:#111827;font-weight:600;text-align:center">好友审核</div>
+            <div style="width:58px"></div>
+          </div>
+          <div style="flex:1;overflow-y:auto;padding:18px 16px">
+            <div id="friendReviewBox"></div>
+          </div>
+        </div>
       </div>
 
       <div class="card" id="dmPane-dm" style="display:none">
@@ -4173,7 +4218,7 @@ async function loadRemoteAccounts(force){
   try {
     if(SB.client){
       const r = await SB.client.from('profiles')
-        .select('uid,email,username,level,balance,coin,banned,role,auth_id,pay_hash');
+        .select('uid,email,username,level,balance,coin,banned,role,auth_id,pay_hash,watch_id');
       if(!r.error){
         (r.data || []).forEach(p=>{
           if(!p || !p.uid) return;
@@ -4188,6 +4233,7 @@ async function loadRemoteAccounts(force){
           ex.banned = !!p.banned;
           ex.role = p.role || ex.role || '';
           ex.auth_id = p.auth_id || null;
+          ex.watchId = p.watch_id != null ? Number(p.watch_id) : (ex.watchId || null);
           if(p.pay_hash) ex.payHash = p.pay_hash;
         });
       }
@@ -6346,44 +6392,137 @@ function gotoDmTab(){
   renderDmCenterPage();
 }
 let dmSub = 'notice';
-function levelRank(a){
-  const lv = (a && a.level) || '用户';
-  if(lv === '超级管理员') return 0;
-  if(lv === '管理员') return 1;
-  return 2;
+let friendCache = { friends: [], pending: [] };
+
+function myWatchId(){
+  const acc = ACCOUNTS[myUid()] || {};
+  return acc.watchId != null ? Number(acc.watchId) : null;
 }
-function watchIdOrder(){
-  return Object.entries(ACCOUNTS)
-    .filter(([uid]) => uid)
-    .sort((x, y) => {
-      const ra = levelRank(x[1]), rb = levelRank(y[1]);
-      if(ra !== rb) return ra - rb;
-      const na = parseInt(x[0], 10), nb = parseInt(y[0], 10);
-      if(!isNaN(na) && !isNaN(nb)) return na - nb;
-      return String(x[0]).localeCompare(String(y[0]));
-    })
-    .map(([uid]) => String(uid));
-}
-function watchIdForUid(uid){
-  const order = watchIdOrder();
-  const idx = order.indexOf(String(uid));
-  if(idx < 0) return '';
-  return 'W' + String(idx + 1).padStart(3, '0');
-}
-function renderWatchId(){
+async function renderWatchId(){
   const uid = myUid();
   const acc = ACCOUNTS[uid] || {};
   const value = document.getElementById('watchIdValue');
   const meta = document.getElementById('watchIdMeta');
   if(!value) return;
-  const wid = watchIdForUid(uid);
   if(!uid){
     value.textContent = '--';
     if(meta) meta.textContent = '登录后分配手表ID';
     return;
   }
-  value.textContent = wid || '待分配';
+  let wid = myWatchId();
+  if(wid == null && SB.client){
+    try{
+      const rr = await SB.client.rpc('my_watch_id', {});
+      if(!rr.error && rr.data != null){
+        wid = Number(rr.data);
+        acc.watchId = wid;
+      }
+    }catch(e){}
+  }
+  value.textContent = wid != null ? String(wid) : '待分配';
   if(meta) meta.textContent = (acc.name || uid) + ' · ' + (acc.level || '用户');
+  await loadFriendSummary();
+}
+
+function openFriendMenu(ev){
+  if(ev) ev.stopPropagation();
+  document.getElementById('friendMenuMask').style.display = 'block';
+}
+function closeFriendMenu(){ document.getElementById('friendMenuMask').style.display = 'none'; }
+function openAddFriend(){ document.getElementById('friendAddMask').style.display = 'block'; const e=document.getElementById('friendAddErr'); if(e) e.textContent=''; }
+function closeAddFriend(){ document.getElementById('friendAddMask').style.display = 'none'; }
+function openFriendReview(){ document.getElementById('friendReviewMask').style.display = 'block'; renderFriendReview(); }
+function closeFriendReview(){ document.getElementById('friendReviewMask').style.display = 'none'; }
+
+async function ensureSbSession(){
+  if(!SB.client){ try{ await sbBoot(); }catch(e){} }
+  if(!SB.session){ try{ await sbResolveProfile(); }catch(e){} }
+  return !!(SB.client && SB.uid);
+}
+
+async function submitFriendRequest(){
+  const input = document.getElementById('friendTarget');
+  const err = document.getElementById('friendAddErr');
+  const btn = document.getElementById('friendAddBtn');
+  const target = input.value.trim();
+  if(!target){ err.textContent = '请输入对方账号或手表ID'; return; }
+  if(!await ensureSbSession()){ err.textContent = '云端未连接，请先绑定后端账号'; return; }
+  btn.disabled = true; btn.textContent = '发送中…';
+  try{
+    const rr = await SB.client.rpc('friend_request', { p_friend: target });
+    if(rr.error) throw new Error(rr.error.message || '申请失败');
+    const state = (rr.data && rr.data.state) || 'pending';
+    toastMsg(state === 'approved' ? '你们已经是好友' : '好友申请已发送，等待对方审核');
+    closeAddFriend();
+    await renderFriendReview();
+  }catch(e){
+    err.textContent = e.message || '申请失败，请稍后重试';
+  }finally{
+    btn.disabled = false; btn.textContent = '发送好友申请';
+  }
+}
+
+async function loadFriendSummary(){
+  const box = document.getElementById('friendSummary');
+  if(!box) return;
+  if(!SB.client || !SB.uid){ box.textContent = ''; return; }
+  try{
+    const rr = await SB.client.rpc('friend_list', {});
+    if(rr.error) return;
+    friendCache = { friends: rr.data?.friends || [], pending: rr.data?.pending || [] };
+    const f = friendCache.friends.length, p = friendCache.pending.length;
+    box.textContent = f ? `好友 ${f} 人${p ? ' · 待审核 ' + p + ' 条' : ''}` : (p ? `待审核 ${p} 条申请` : '暂无好友，点击右上角添加');
+  }catch(e){ box.textContent = ''; }
+}
+
+async function renderFriendReview(){
+  const box = document.getElementById('friendReviewBox');
+  if(!box) return;
+  if(!await ensureSbSession()){ box.innerHTML = '<div class="empty" style="text-align:center;color:#6b7280;font-size:13px;padding:20px">云端未连接，请先绑定后端账号</div>'; return; }
+  box.innerHTML = '<div style="text-align:center;color:#9ca3af;font-size:13px;padding:16px">加载中…</div>';
+  try{
+    const rr = await SB.client.rpc('friend_list', {});
+    if(rr.error) throw new Error(rr.error.message);
+    friendCache = { friends: rr.data?.friends || [], pending: rr.data?.pending || [] };
+    let html = '';
+    if(friendCache.pending.length){
+      html += '<div style="font-size:13px;font-weight:600;color:#374151;margin:4px 2px 10px">待审核申请</div>';
+      friendCache.pending.forEach(p => {
+        html += '<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'
+          + '<div style="width:38px;height:38px;border-radius:14px;background:rgba(115,184,255,0.16);display:flex;align-items:center;justify-content:center;color:#2563eb;font-weight:600">' + escS((p.name||p.uid).charAt(0)) + '</div>'
+          + '<div style="flex:1;min-width:0"><div style="font-size:14px;color:#1f2937">' + escS(p.name||p.uid) + ' <span style="font-size:11px;color:#6b7280">ID ' + (p.watch_id||'-') + '</span></div>'
+          + '<div style="font-size:11px;color:#6b7280;margin-top:2px">' + escS(p.level||'用户') + ' · ' + escS(p.uid) + '</div></div>'
+          + '<button onclick="decideFriend(\'' + p.uid + '\',true)" style="padding:8px 12px;border-radius:10px;background:#2563eb;border:none;color:#fff;font-size:12px;cursor:pointer">同意</button>'
+          + '<button onclick="decideFriend(\'' + p.uid + '\',false)" style="padding:8px 12px;border-radius:10px;background:#f3f4f6;border:1px solid #e5e7eb;color:#6b7280;font-size:12px;cursor:pointer">拒绝</button>'
+          + '</div>';
+      });
+    } else {
+      html += '<div style="text-align:center;color:#9ca3af;font-size:13px;padding:16px">暂无待审核申请</div>';
+    }
+    if(friendCache.friends.length){
+      html += '<div style="font-size:13px;font-weight:600;color:#374151;margin:16px 2px 10px">我的好友</div>';
+      friendCache.friends.forEach(f => {
+        html += '<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'
+          + '<div style="width:38px;height:38px;border-radius:14px;background:rgba(52,211,153,0.14);display:flex;align-items:center;justify-content:center;color:#34d399;font-weight:600">' + escS((f.name||f.uid).charAt(0)) + '</div>'
+          + '<div style="flex:1;min-width:0"><div style="font-size:14px;color:#1f2937">' + escS(f.name||f.uid) + '</div>'
+          + '<div style="font-size:11px;color:#6b7280;margin-top:2px">ID ' + (f.watch_id||'-') + ' · ' + escS(f.uid) + '</div></div></div>';
+      });
+    }
+    box.innerHTML = html;
+  }catch(e){
+    box.innerHTML = '<div style="text-align:center;color:#ef4444;font-size:13px;padding:16px">' + escS(e.message||'加载失败') + '</div>';
+  }
+}
+
+async function decideFriend(uid, approve){
+  if(!await ensureSbSession()){ toastMsg('云端未连接'); return; }
+  try{
+    const rr = await SB.client.rpc('friend_decide', { p_request_uid: uid, p_approve: approve });
+    if(rr.error) throw new Error(rr.error.message);
+    toastMsg(approve ? '已同意好友申请' : '已拒绝');
+    await renderFriendReview();
+    await loadFriendSummary();
+  }catch(e){ toastMsg(e.message || '操作失败'); }
 }
 function dmSubTab(k){
   dmSub = k;

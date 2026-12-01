@@ -18,11 +18,17 @@ body{display:flex;align-items:center;justify-content:center}
 .screen.active{display:flex}
 .top{font-size:17px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
 .sub{font-size:12px;color:var(--muted)}
-.qr-box{margin:14px auto 8px;width:248px;height:248px;background:#fff;border-radius:24px;padding:12px;display:flex;align-items:center;justify-content:center}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:8px 0;border-radius:12px;font-size:13px;color:var(--muted);background:rgba(255,255,255,.06);border:1px solid var(--line);cursor:pointer}
+.tab.on{color:#bfdbfe;background:rgba(96,165,250,.16);border-color:rgba(96,165,250,.35)}
+.qr-box{margin:10px auto 8px;width:224px;height:224px;background:#fff;border-radius:22px;padding:12px;display:flex;align-items:center;justify-content:center}
 .qr-box canvas{width:100%;height:100%}
 .code{text-align:center;font-size:18px;letter-spacing:4px;font-weight:700;color:var(--blue)}
 .status{text-align:center;font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
 .btn{border:1px solid rgba(96,165,250,.35);background:rgba(96,165,250,.14);color:#bfdbfe;border-radius:14px;padding:10px 14px;font-size:13px;min-height:44px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.field input{width:100%;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);font-size:15px;outline:none}
 .deck{flex:1;overflow-x:auto;scroll-snap-type:x mandatory;display:flex;gap:0}
 .panel{min-width:362px;width:362px;scroll-snap-align:start;overflow-y:auto;padding-bottom:14px}
 .dotbar{height:18px;display:flex;align-items:center;justify-content:center;gap:6px}
@@ -33,7 +39,7 @@ body{display:flex;align-items:center;justify-content:center}
 .card-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
 .card-text{font-size:12px;line-height:1.6;color:#dbeafe;margin-top:6px;word-break:break-word}
 .empty{text-align:center;color:var(--muted);font-size:12px;padding:28px 10px;line-height:1.7}
-.profile{display:flex;flex-direction:column;align-items:center;padding-top:18px}
+.profile{display:flex;flex-direction:column;align-items:center;padding-top:14px}
 .avatar{width:62px;height:62px;border-radius:22px;background:rgba(96,165,250,.2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#bfdbfe;margin-bottom:12px}
 .p-name{font-size:18px;font-weight:700}
 .p-uid{font-size:12px;color:var(--muted);margin-top:4px}
@@ -43,7 +49,8 @@ body{display:flex;align-items:center;justify-content:center}
 .me-item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
 .me-item b{display:block;font-size:16px}
 .me-item span{font-size:11px;color:var(--muted)}
-.logout{margin-top:16px;width:100%}
+.set-title{font-size:12px;color:var(--muted);margin:16px 2px 8px}
+.logout{margin-top:12px;width:100%;color:#fca5a5;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.12)}
 .row{display:flex;align-items:center;gap:10px}
 .peer{width:36px;height:36px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:14px;color:#bfdbfe}
 .peer-name{font-size:13px;font-weight:600}
@@ -54,17 +61,31 @@ body{display:flex;align-items:center;justify-content:center}
 <div class="watch">
   <section id="loginScreen" class="screen active">
     <div class="top"><text>恒擎云</text><span class="sub">手表版</span></div>
-    <div class="qr-box"><canvas id="qrCanvas" width="248" height="248"></canvas></div>
-    <div id="pairCode" class="code">------</div>
-    <div id="loginStatus" class="status">正在生成手表登录二维码…</div>
-    <button class="btn" id="refreshBtn" style="margin:12px auto 0">刷新二维码</button>
+    <div class="tabs">
+      <div class="tab on" id="tabQr" onclick="switchLogin('qr')">二维码登录</div>
+      <div class="tab" id="tabPwd" onclick="switchLogin('pwd')">密码登录</div>
+    </div>
+
+    <div id="qrPane">
+      <div class="qr-box"><canvas id="qrCanvas" width="224" height="224"></canvas></div>
+      <div id="pairCode" class="code">------</div>
+      <div id="loginStatus" class="status">正在生成手表登录二维码…</div>
+      <button class="btn" id="refreshBtn" style="margin:12px auto 0;display:block">刷新二维码</button>
+    </div>
+
+    <div id="pwdPane" style="display:none">
+      <div class="field"><label>账号</label><input id="pwdUid" inputmode="text" placeholder="输入账号"></div>
+      <div class="field"><label>密码 / 安全密钥</label><input id="pwdSecret" type="password" placeholder="输入密码或 8 位密钥"></div>
+      <div id="pwdErr" class="status" style="color:#fca5a5;min-height:18px"></div>
+      <button class="btn" id="pwdBtn" style="width:100%">登录</button>
+    </div>
   </section>
 
   <section id="homeScreen" class="screen">
-    <div class="top"><text>帖子</text><span id="homeCount" class="sub"></span></div>
+    <div class="top"><text id="homeTitle">社区发帖</text><span id="homeCount" class="sub"></span></div>
     <div class="deck" id="deck">
       <div class="panel" id="postsPanel"></div>
-      <div class="panel" id="dmsPanel"></div>
+      <div class="panel" id="chatPanel"></div>
       <div class="panel" id="mePanel"></div>
     </div>
     <div class="dotbar"><span class="dot on" data-i="0"></span><span class="dot" data-i="1"></span><span class="dot" data-i="2"></span></div>
@@ -76,7 +97,7 @@ body{display:flex;align-items:center;justify-content:center}
 const SB_URL = 'https://dtqvmhknipzqbuflutob.supabase.co';
 const SB_KEY = 'sb_publishable_csJKpjMoN2IN4Vezf6wfTw_jtQiEUF9';
 const SITE_BASE = 'https://zy00820.github.io/zhanxu-gongfang/';
-const state = { pair:'', uid:'', profile:null, posts:[], dms:[], contacts:{}, poll:null, active:0 };
+const state = { pair:'', uid:'', profile:null, posts:[], dms:[], contacts:{}, friends:[], pending:[], poll:null, active:0 };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -99,12 +120,12 @@ function drawQr(payload){
   const canvas = $('qrCanvas');
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
-  if(!window.qrcode){ ctx.fillStyle = '#0f172a'; ctx.font = '14px sans-serif'; ctx.textAlign='center'; ctx.fillText('二维码加载失败',124,124); return; }
+  if(!window.qrcode){ ctx.fillStyle = '#0f172a'; ctx.font = '14px sans-serif'; ctx.textAlign='center'; ctx.fillText('二维码加载失败',112,112); return; }
   const qr = window.qrcode(0, 'M');
   qr.addData(payload);
   qr.make();
   const n = qr.getModuleCount();
-  const cell = Math.floor(224 / n);
+  const cell = Math.floor(200 / n);
   const off = 12;
   ctx.fillStyle = '#111827';
   for(let r=0;r<n;r++){
@@ -112,6 +133,13 @@ function drawQr(payload){
       if(qr.isDark(r,c)) ctx.fillRect(off + c*cell, off + r*cell, cell, cell);
     }
   }
+}
+
+function switchLogin(kind){
+  $('tabQr').classList.toggle('on', kind==='qr');
+  $('tabPwd').classList.toggle('on', kind==='pwd');
+  $('qrPane').style.display = kind==='qr' ? 'block' : 'none';
+  $('pwdPane').style.display = kind==='pwd' ? 'block' : 'none';
 }
 
 function showLogin(){
@@ -128,13 +156,34 @@ async function createPair(){
     const r = await rpc('create_watch_pair', { p_device:'iQOO Watch GT' });
     state.pair = r.code;
     localStorage.setItem('hq_watch_pair', state.pair);
-    const payload = SITE_BASE + 'admin.html?watch_pair=' + state.pair;
-    drawQr(payload);
+    drawQr(qrPayload(state.pair));
     $('pairCode').textContent = state.pair;
     $('loginStatus').textContent = '请用手机扫码，并在手机上确认授权';
     startPoll();
   }catch(e){
     $('loginStatus').textContent = '二维码生成失败，请点击刷新';
+  }
+}
+
+async function passwordLogin(){
+  const uid = $('pwdUid').value.trim();
+  const secret = $('pwdSecret').value;
+  const err = $('pwdErr');
+  const btn = $('pwdBtn');
+  if(!uid || !secret){ err.textContent = '请输入账号和密码'; return; }
+  err.textContent = ''; btn.disabled = true; btn.textContent = '登录中…';
+  try{
+    const r = await rpc('watch_password_login', { p_uid:uid, p_secret:secret });
+    state.pair = r.code; state.uid = r.uid;
+    localStorage.setItem('hq_watch_pair', r.code);
+    localStorage.setItem('hq_watch_uid', r.uid);
+    stopPoll();
+    await loadAll();
+    showHome();
+  }catch(e){
+    err.textContent = e.message || '登录失败';
+  }finally{
+    btn.disabled = false; btn.textContent = '登录';
   }
 }
 
@@ -168,53 +217,36 @@ async function pollStatus(){
 
 async function loadAll(){
   $('loginStatus').textContent = '正在加载手表数据…';
-  const [profile, posts, dms, contacts] = await Promise.all([
+  const [profile, posts, dms, friends, contacts] = await Promise.all([
     rpc('watch_profile', { p_code:state.pair }).catch(()=>null),
     rpc('watch_posts', { p_code:state.pair }).catch(()=>[]),
     rpc('watch_dms', { p_code:state.pair }).catch(()=>[]),
-    fetch(SB_URL + '/rest/v1/profiles?select=uid,username,level', { headers:{ apikey:SB_KEY, Authorization:'Bearer '+SB_KEY } }).then(r=>r.json()).catch(()=>[])
+    rpc('watch_friends', { p_code:state.pair }).catch(()=>({friends:[],pending:[]})),
+    fetch(SB_URL + '/rest/v1/profiles?select=uid,username,level,watch_id', { headers:{ apikey:SB_KEY, Authorization:'Bearer '+SB_KEY } }).then(r=>r.json()).catch(()=>[])
   ]);
   state.profile = profile;
   state.posts = posts || [];
   state.dms = dms || [];
+  state.friends = (friends && friends.friends) || [];
+  state.pending = (friends && friends.pending) || [];
   state.contacts = {};
   (contacts || []).forEach(c => { state.contacts[c.uid] = c; });
-  renderPosts(); renderDms(); renderMe();
+  renderPosts(); renderChat(); renderMe();
 }
 
 function nameOf(uid){
   const c = state.contacts[uid];
   return c ? (c.username || uid) : String(uid || '未命名');
 }
-function levelRank(c){
-  const lv = (c && (c.level || c.role)) || '用户';
-  if(lv === '超级管理员') return 0;
-  if(lv === '管理员') return 1;
-  return 2;
-}
-function watchIdOrder(){
-  return Object.entries(state.contacts)
-    .filter(([uid]) => uid)
-    .sort((x, y) => {
-      const ra = levelRank(x[1]), rb = levelRank(y[1]);
-      if(ra !== rb) return ra - rb;
-      const na = parseInt(x[0], 10), nb = parseInt(y[0], 10);
-      if(!isNaN(na) && !isNaN(nb)) return na - nb;
-      return String(x[0]).localeCompare(String(y[0]));
-    })
-    .map(([uid]) => String(uid));
-}
-function watchIdForUid(uid){
-  const order = watchIdOrder();
-  const idx = order.indexOf(String(uid));
-  if(idx < 0) return '';
-  return 'W' + String(idx + 1).padStart(3, '0');
+function watchIdOf(uid){
+  const c = state.contacts[uid];
+  return c && c.watch_id != null ? c.watch_id : '-';
 }
 
 function renderPosts(){
   const el = $('postsPanel'); clearChildren(el);
   $('homeCount').textContent = state.posts.length + ' 条';
-  if(!state.posts.length){ el.innerHTML = '<div class="empty">暂无帖子<br>左滑查看私信</div>'; return; }
+  if(!state.posts.length){ el.innerHTML = '<div class="empty">暂无帖子<br>左滑查看腕上畅聊</div>'; return; }
   state.posts.slice(0,20).forEach(p => {
     const card = document.createElement('div'); card.className = 'card';
     const title = document.createElement('div'); title.className = 'card-title';
@@ -230,34 +262,56 @@ function renderPosts(){
   });
 }
 
-function renderDms(){
-  const el = $('dmsPanel'); clearChildren(el);
+function renderChat(){
+  const el = $('chatPanel'); clearChildren(el);
+  // 好友
+  if(state.friends.length){
+    const head = document.createElement('div'); head.className = 'card-title'; head.style.margin = '2px 2px 8px';
+    head.textContent = '好友 ' + state.friends.length;
+    el.appendChild(head);
+    state.friends.forEach(f => {
+      const card = document.createElement('div'); card.className = 'card row';
+      const av = document.createElement('div'); av.className = 'peer'; av.textContent = (f.name||f.uid).charAt(0) || '友';
+      const body = document.createElement('div'); body.style.flex = '1';
+      const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = f.name || f.uid;
+      const sub = document.createElement('div'); sub.className = 'peer-text'; sub.textContent = 'ID ' + (f.watch_id || watchIdOf(f.uid)) + ' · ' + (f.level || '用户');
+      body.append(name, sub); card.append(av, body); el.appendChild(card);
+    });
+  }
+  // 私信会话
   const map = new Map();
   state.dms.forEach(m => {
     const peer = m.from_uid === state.uid ? m.to_uid : m.from_uid;
     if(!map.has(peer)) map.set(peer, m);
   });
-  if(!map.size){ el.innerHTML = '<div class="empty">暂无私信<br>左滑查看我的</div>'; return; }
-  [...map.entries()].forEach(([peer, m]) => {
-    const card = document.createElement('div'); card.className = 'card row';
-    const av = document.createElement('div'); av.className = 'peer'; av.textContent = nameOf(peer).charAt(0) || '友';
-    const body = document.createElement('div'); body.style.flex = '1';
-    const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = nameOf(peer);
-    const text = document.createElement('div'); text.className = 'peer-text'; text.textContent = m.text || '';
-    body.append(name, text); card.append(av, body); el.appendChild(card);
-  });
+  if(map.size){
+    const head = document.createElement('div'); head.className = 'card-title'; head.style.margin = '12px 2px 8px';
+    head.textContent = '私信';
+    el.appendChild(head);
+    [...map.entries()].forEach(([peer, m]) => {
+      const card = document.createElement('div'); card.className = 'card row';
+      const av = document.createElement('div'); av.className = 'peer'; av.textContent = nameOf(peer).charAt(0) || '友';
+      const body = document.createElement('div'); body.style.flex = '1';
+      const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = nameOf(peer);
+      const text = document.createElement('div'); text.className = 'peer-text'; text.textContent = m.text || '';
+      body.append(name, text); card.append(av, body); el.appendChild(card);
+    });
+  }
+  if(!state.friends.length && !map.size){
+    el.innerHTML = '<div class="empty">腕上畅聊暂无内容<br>左滑查看我的</div>';
+  }
 }
 
 function renderMe(){
   const el = $('mePanel'); clearChildren(el);
-  const p = state.profile || { uid:state.uid, name:nameOf(state.uid), role:'user', level:'用户', balance:0, coin:0 };
-  const wid = watchIdForUid(state.uid) || '待分配';
+  const p = state.profile || { uid:state.uid, name:nameOf(state.uid), role:'user', level:'用户', balance:0, coin:0, watch_id:null };
+  const wid = p.watch_id != null ? p.watch_id : watchIdOf(state.uid);
   el.innerHTML = `
     <div class="profile">
       <div class="avatar">${esc((p.name || '我').charAt(0))}</div>
       <div class="p-name">${esc(p.name)}</div>
-      <div class="p-uid">${esc(p.uid)}</div>
-      <div class="p-uid" style="color:#bfdbfe;font-weight:600;letter-spacing:2px">手表ID ${esc(wid)}</div>
+      <div class="p-uid">账号 ${esc(p.uid)}</div>
+      <div class="p-uid" style="color:#bfdbfe;font-weight:600;letter-spacing:1px">手表ID ${esc(wid || '待分配')}</div>
       <div class="pills">
         <span class="pill">${esc(p.level || p.role || '用户')}</span>
         <span class="pill">手表精简版</span>
@@ -266,22 +320,27 @@ function renderMe(){
         <div class="me-item"><b>¥${Number(p.balance || 0).toFixed(2)}</b><span>余额</span></div>
         <div class="me-item"><b>${Number(p.coin || 0)}</b><span>积分</span></div>
       </div>
-      <button class="btn logout" id="logoutBtn">退出手表登录</button>
+      <div class="set-title">设置</div>
+      <button class="btn logout" id="logoutBtn">退出登录</button>
     </div>`;
   $('logoutBtn').onclick = () => {
     localStorage.removeItem('hq_watch_pair'); localStorage.removeItem('hq_watch_uid');
-    state.pair = ''; state.uid = ''; stopPoll(); createPair(); showLogin();
+    state.pair = ''; state.uid = ''; state.friends = []; state.pending = [];
+    stopPoll(); switchLogin('qr'); createPair(); showLogin();
   };
 }
 
+const TITLES = ['社区发帖','腕上畅聊','我的'];
 function bindDeck(){
   const deck = $('deck');
   deck.addEventListener('scroll', () => {
     const i = Math.round(deck.scrollLeft / 362);
     state.active = i;
+    $('homeTitle').textContent = TITLES[i] || '社区发帖';
     document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('on', idx === i));
   });
   $('refreshBtn').onclick = () => { localStorage.removeItem('hq_watch_pair'); state.pair=''; createPair(); };
+  $('pwdBtn').onclick = passwordLogin;
 }
 
 async function init(){
