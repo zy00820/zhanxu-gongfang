@@ -103,6 +103,20 @@ function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function clearChildren(el){ while(el.firstChild) el.removeChild(el.firstChild); }
 
+// ===== 登录会话持久化 =====
+function saveSession(){
+  const s = { pair:state.pair, uid:state.uid, profile:state.profile, ts:Date.now() };
+  localStorage.setItem('hq_watch_session', JSON.stringify(s));
+  localStorage.setItem('hq_watch_pair', state.pair);
+  localStorage.setItem('hq_watch_uid', state.uid);
+}
+function loadSession(){
+  try { return JSON.parse(localStorage.getItem('hq_watch_session')); } catch(e){ return null; }
+}
+function clearSession(){
+  ['hq_watch_session','hq_watch_pair','hq_watch_uid'].forEach(k=>localStorage.removeItem(k));
+}
+
 async function rpc(fn, body){
   const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {
     method:'POST',
@@ -116,23 +130,16 @@ async function rpc(fn, body){
 }
 
 function qrPayload(code){ return SITE_BASE + 'admin.html?watch_pair=' + code; }
-function drawQr(payload){
-  const canvas = $('qrCanvas');
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
-  if(!window.qrcode){ ctx.fillStyle = '#0f172a'; ctx.font = '14px sans-serif'; ctx.textAlign='center'; ctx.fillText('二维码加载失败',112,112); return; }
+function drawQr(code){
+  const ctx = $('qrCanvas').getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,224,224);
+  if(!window.qrcode) return;
   const qr = window.qrcode(0, 'M');
-  qr.addData(payload);
-  qr.make();
-  const n = qr.getModuleCount();
-  const cell = Math.floor(200 / n);
-  const off = 12;
+  qr.addData(qrPayload(code)); qr.make();
+  const n = qr.getModuleCount(), cell = Math.floor(200/n), off = 12;
   ctx.fillStyle = '#111827';
-  for(let r=0;r<n;r++){
-    for(let c=0;c<n;c++){
-      if(qr.isDark(r,c)) ctx.fillRect(off + c*cell, off + r*cell, cell, cell);
-    }
-  }
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++)
+    if(qr.isDark(r,c)) ctx.fillRect(off+c*cell, off+r*cell, cell, cell);
 }
 
 function switchLogin(kind){
@@ -156,7 +163,7 @@ async function createPair(){
     const r = await rpc('create_watch_pair', { p_device:'iQOO Watch GT' });
     state.pair = r.code;
     localStorage.setItem('hq_watch_pair', state.pair);
-    drawQr(qrPayload(state.pair));
+    drawQr(state.pair);
     $('pairCode').textContent = state.pair;
     $('loginStatus').textContent = '请用手机扫码，并在手机上确认授权';
     startPoll();
@@ -175,10 +182,9 @@ async function passwordLogin(){
   try{
     const r = await rpc('watch_password_login', { p_uid:uid, p_secret:secret });
     state.pair = r.code; state.uid = r.uid;
-    localStorage.setItem('hq_watch_pair', r.code);
-    localStorage.setItem('hq_watch_uid', r.uid);
     stopPoll();
     await loadAll();
+    saveSession();
     showHome();
   }catch(e){
     err.textContent = e.message || '登录失败';
@@ -200,9 +206,9 @@ async function pollStatus(){
     const r = await rpc('watch_pair_status', { p_code:state.pair });
     if(r.status === 'approved'){
       state.uid = r.uid;
-      localStorage.setItem('hq_watch_uid', state.uid);
       stopPoll();
       await loadAll();
+      saveSession();
       showHome();
     }else if(r.status === 'expired' || r.status === 'rejected'){
       stopPoll();
@@ -232,6 +238,7 @@ async function loadAll(){
   state.contacts = {};
   (contacts || []).forEach(c => { state.contacts[c.uid] = c; });
   renderPosts(); renderChat(); renderMe();
+  saveSession();
 }
 
 function nameOf(uid){
@@ -324,8 +331,9 @@ function renderMe(){
       <button class="btn logout" id="logoutBtn">退出登录</button>
     </div>`;
   $('logoutBtn').onclick = () => {
-    localStorage.removeItem('hq_watch_pair'); localStorage.removeItem('hq_watch_uid');
-    state.pair = ''; state.uid = ''; state.friends = []; state.pending = [];
+    clearSession();
+    state.pair = ''; state.uid = ''; state.profile = null;
+    state.posts = []; state.dms = []; state.friends = []; state.pending = [];
     stopPoll(); switchLogin('qr'); createPair(); showLogin();
   };
 }
@@ -339,30 +347,31 @@ function bindDeck(){
     $('homeTitle').textContent = TITLES[i] || '社区发帖';
     document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('on', idx === i));
   });
-  $('refreshBtn').onclick = () => { localStorage.removeItem('hq_watch_pair'); state.pair=''; createPair(); };
+  $('refreshBtn').onclick = () => { clearSession(); state.pair=''; createPair(); };
   $('pwdBtn').onclick = passwordLogin;
 }
 
 async function init(){
   bindDeck();
-  const savedPair = localStorage.getItem('hq_watch_pair') || '';
-  if(savedPair){
-    state.pair = savedPair;
+  const s = loadSession();
+  if(s && s.pair && s.uid){
+    state.pair = s.pair; state.uid = s.uid; state.profile = s.profile || null;
+    // 先用本地缓存进入首页，再静默校验并刷新
+    renderPosts(); renderChat(); renderMe(); showHome();
     try{
-      const r = await rpc('watch_pair_status', { p_code:savedPair });
-      if(r.status === 'approved'){
-        state.uid = r.uid; await loadAll(); showHome(); return;
-      }
-      if(r.status === 'pending'){
-        state.pair = savedPair;
-        drawQr(qrPayload(savedPair));
-        $('pairCode').textContent = savedPair;
-        startPoll();
-        return;
-      }
-    }catch(e){}
+      const r = await rpc('watch_pair_status', { p_code:state.pair });
+      if(r.status === 'approved'){ await loadAll(); return; }
+      if(r.status === 'expired' || r.status === 'rejected'){ clearSession(); resetToLogin(); return; }
+    }catch(e){ /* 断网时保留缓存会话 */ }
+    return;
   }
   createPair();
+}
+
+function resetToLogin(){
+  state.pair = ''; state.uid = ''; state.profile = null;
+  state.posts = []; state.dms = []; state.friends = []; state.pending = [];
+  stopPoll(); switchLogin('qr'); createPair(); showLogin();
 }
 init();
 </script>
