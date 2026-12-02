@@ -55,6 +55,28 @@ body{display:flex;align-items:center;justify-content:center}
 .peer{width:36px;height:36px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:14px;color:#bfdbfe}
 .peer-name{font-size:13px;font-weight:600}
 .peer-text{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.chat-tool{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 10px}
+.chat-tool .t{font-size:14px;font-weight:600}
+.icon-btn{width:34px;height:34px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:#bfdbfe;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.subview{position:absolute;inset:0;background:linear-gradient(180deg,#172033 0%,#0f172a 100%);display:none;flex-direction:column;padding:12px 10px;z-index:5}
+.subview.active{display:flex}
+.sub-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sub-head .tt{flex:1;font-size:14px;font-weight:600}
+.sub-body{flex:1;overflow-y:auto}
+.bubble{max-width:78%;padding:9px 12px;border-radius:14px;font-size:12px;line-height:1.6;margin-bottom:8px;word-break:break-word}
+.bubble.mine{margin-left:auto;background:rgba(96,165,250,.2);border:1px solid rgba(96,165,250,.3)}
+.bubble.other{margin-right:auto;background:var(--card);border:1px solid var(--line)}
+.bubble .ts{font-size:9px;color:var(--muted);margin-top:3px}
+.compose{display:flex;gap:8px;margin-top:10px}
+.compose input{flex:1;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);font-size:14px;outline:none}
+.menu-pop{position:absolute;right:12px;top:46px;min-width:150px;background:#1e293b;border:1px solid var(--line);border-radius:14px;padding:6px;z-index:8;display:none}
+.menu-pop.show{display:block}
+.menu-pop div{padding:11px 13px;border-radius:10px;font-size:13px;color:#e2e8f0;cursor:pointer}
+.menu-pop div:active{background:rgba(96,165,250,.18)}
+.act-row{display:flex;gap:8px}
+.act-row button{flex:1;padding:9px 0;border-radius:10px;font-size:12px;cursor:pointer;border:1px solid var(--line)}
+.act-ok{background:rgba(52,211,153,.16);color:#34d399;border-color:rgba(52,211,153,.3)!important}
+.act-no{background:#f3f4f6;color:#64748b}
 </style>
 </head>
 <body>
@@ -82,10 +104,56 @@ body{display:flex;align-items:center;justify-content:center}
   </section>
 
   <section id="homeScreen" class="screen">
-    <div class="top"><text id="homeTitle">社区发帖</text><span id="homeCount" class="sub"></span></div>
+    <div class="top"><text id="homeTitle">社区发帖</text><span style="display:flex;align-items:center;gap:10px"><button class="icon-btn" id="chatPlus" style="display:none">+</button><span id="homeCount" class="sub"></span></span></div>
     <div class="deck" id="deck">
       <div class="panel" id="postsPanel"></div>
-      <div class="panel" id="chatPanel"></div>
+      <div class="panel" id="chatPanel" style="position:relative">
+        <div class="subview active" id="chatListView">
+          <div class="chat-tool">
+            <div class="t">好友列表</div>
+            <button class="icon-btn" id="panelPlus">+</button>
+          </div>
+          <div class="sub-body" id="friendList"></div>
+          <div class="sub-body" id="recentList" style="margin-top:12px"></div>
+        </div>
+
+        <div class="subview" id="chatDetailView">
+          <div class="sub-head">
+            <button class="icon-btn" onclick="backToList()">‹</button>
+            <div class="tt" id="detailTitle">聊天</div>
+          </div>
+          <div class="sub-body" id="detailList"></div>
+          <div class="compose">
+            <input id="dmInput" maxlength="300" placeholder="输入消息…">
+            <button class="btn" style="min-height:44px;padding:0 16px" onclick="sendDm()">发送</button>
+          </div>
+        </div>
+
+        <div class="subview" id="chatAddView">
+          <div class="sub-head">
+            <button class="icon-btn" onclick="backToList()">‹</button>
+            <div class="tt">加好友</div>
+          </div>
+          <div class="sub-body">
+            <div class="field"><label>好友账号 / 手表ID</label><input id="friendTarget" placeholder="输入账号或手表ID"></div>
+            <div id="friendErr" class="status" style="color:#fca5a5;min-height:18px"></div>
+            <button class="btn" id="friendAddBtn" style="width:100%;margin-top:10px" onclick="submitFriendRequest()">发送申请</button>
+          </div>
+        </div>
+
+        <div class="subview" id="chatReviewView">
+          <div class="sub-head">
+            <button class="icon-btn" onclick="backToList()">‹</button>
+            <div class="tt">好友审核</div>
+          </div>
+          <div class="sub-body" id="reviewList"></div>
+        </div>
+
+        <div class="menu-pop" id="chatMenu">
+          <div onclick="openAddFriend()">加好友</div>
+          <div onclick="openReview()">好友审核</div>
+        </div>
+      </div>
       <div class="panel" id="mePanel"></div>
     </div>
     <div class="dotbar"><span class="dot on" data-i="0"></span><span class="dot" data-i="1"></span><span class="dot" data-i="2"></span></div>
@@ -97,7 +165,7 @@ body{display:flex;align-items:center;justify-content:center}
 const SB_URL = 'https://dtqvmhknipzqbuflutob.supabase.co';
 const SB_KEY = 'sb_publishable_csJKpjMoN2IN4Vezf6wfTw_jtQiEUF9';
 const SITE_BASE = 'https://zy00820.github.io/zhanxu-gongfang/';
-const state = { pair:'', uid:'', profile:null, posts:[], dms:[], contacts:{}, friends:[], pending:[], poll:null, active:0 };
+const state = { pair:'', uid:'', profile:null, posts:[], dms:[], contacts:{}, friends:[], pending:[], poll:null, active:0, chatView:'list', chatPeer:null };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -237,7 +305,7 @@ async function loadAll(){
   state.pending = (friends && friends.pending) || [];
   state.contacts = {};
   (contacts || []).forEach(c => { state.contacts[c.uid] = c; });
-  renderPosts(); renderChat(); renderMe();
+  renderPosts(); renderChatList(); renderMe();
   saveSession();
 }
 
@@ -269,43 +337,142 @@ function renderPosts(){
   });
 }
 
-function renderChat(){
-  const el = $('chatPanel'); clearChildren(el);
-  // 好友
+function fmtTime(iso){
+  if(!iso) return '';
+  const d = new Date(iso); if(isNaN(d)) return '';
+  return (d.getMonth()+1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function dmPeerOf(m){ return m.from_uid === state.uid ? m.to_uid : m.from_uid; }
+
+function showSub(view){
+  state.chatView = view;
+  ['chatListView','chatDetailView','chatAddView','chatReviewView'].forEach(id=>{
+    $(id).classList.toggle('active', id === view + 'View');
+  });
+  $('chatMenu').classList.remove('show');
+}
+function backToList(){ showSub('list'); renderChatList(); }
+
+function renderChatList(){
+  const fbox = $('friendList'); clearChildren(fbox);
+  const rbox = $('recentList'); clearChildren(rbox);
+
   if(state.friends.length){
-    const head = document.createElement('div'); head.className = 'card-title'; head.style.margin = '2px 2px 8px';
-    head.textContent = '好友 ' + state.friends.length;
-    el.appendChild(head);
     state.friends.forEach(f => {
-      const card = document.createElement('div'); card.className = 'card row';
+      const card = document.createElement('div'); card.className = 'card row'; card.style.cursor = 'pointer';
+      card.onclick = () => openChat(f.uid);
       const av = document.createElement('div'); av.className = 'peer'; av.textContent = (f.name||f.uid).charAt(0) || '友';
       const body = document.createElement('div'); body.style.flex = '1';
       const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = f.name || f.uid;
       const sub = document.createElement('div'); sub.className = 'peer-text'; sub.textContent = 'ID ' + (f.watch_id || watchIdOf(f.uid)) + ' · ' + (f.level || '用户');
-      body.append(name, sub); card.append(av, body); el.appendChild(card);
+      body.append(name, sub); card.append(av, body); fbox.appendChild(card);
     });
+  } else {
+    fbox.innerHTML = '<div class="empty" style="padding:16px 6px">暂无好友，点右上角 + 添加</div>';
   }
-  // 私信会话
+
   const map = new Map();
   state.dms.forEach(m => {
-    const peer = m.from_uid === state.uid ? m.to_uid : m.from_uid;
-    if(!map.has(peer)) map.set(peer, m);
+    const peer = dmPeerOf(m); if(!peer) return;
+    const prev = map.get(peer);
+    if(!prev || new Date(m.created_at||0).getTime() > new Date(prev.created_at||0).getTime()) map.set(peer, m);
   });
   if(map.size){
-    const head = document.createElement('div'); head.className = 'card-title'; head.style.margin = '12px 2px 8px';
-    head.textContent = '私信';
-    el.appendChild(head);
+    const head = document.createElement('div'); head.className = 'card-title'; head.style.margin = '0 2px 8px';
+    head.textContent = '最近聊天'; rbox.appendChild(head);
     [...map.entries()].forEach(([peer, m]) => {
-      const card = document.createElement('div'); card.className = 'card row';
+      const card = document.createElement('div'); card.className = 'card row'; card.style.cursor = 'pointer';
+      card.onclick = () => openChat(peer);
       const av = document.createElement('div'); av.className = 'peer'; av.textContent = nameOf(peer).charAt(0) || '友';
       const body = document.createElement('div'); body.style.flex = '1';
       const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = nameOf(peer);
-      const text = document.createElement('div'); text.className = 'peer-text'; text.textContent = m.text || '';
-      body.append(name, text); card.append(av, body); el.appendChild(card);
+      const text = document.createElement('div'); text.className = 'peer-text'; text.textContent = (m.from_uid === state.uid ? '我：' : '') + (m.text || '');
+      body.append(name, text); card.append(av, body); rbox.appendChild(card);
     });
+  } else {
+    rbox.innerHTML = '<div class="empty" style="padding:16px 6px">暂无最近聊天</div>';
   }
-  if(!state.friends.length && !map.size){
-    el.innerHTML = '<div class="empty">腕上畅聊暂无内容<br>左滑查看我的</div>';
+}
+
+function openChat(uid){
+  state.chatPeer = uid;
+  showSub('detail');
+  renderDetail();
+}
+function renderDetail(){
+  const uid = state.chatPeer; if(!uid) return;
+  $('detailTitle').textContent = nameOf(uid);
+  const box = $('detailList'); clearChildren(box);
+  const msgs = state.dms.filter(m => (m.from_uid === state.uid && m.to_uid === uid) || (m.from_uid === uid && m.to_uid === state.uid))
+    .sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
+  if(!msgs.length){ box.innerHTML = '<div class="empty" style="padding:20px 6px">还没有消息，说句话吧</div>'; return; }
+  msgs.forEach(m => {
+    const mine = m.from_uid === state.uid;
+    const b = document.createElement('div'); b.className = 'bubble ' + (mine ? 'mine' : 'other');
+    b.textContent = m.text || '';
+    const ts = document.createElement('div'); ts.className = 'ts'; ts.textContent = fmtTime(m.created_at);
+    b.appendChild(ts); box.appendChild(b);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+async function sendDm(){
+  const uid = state.chatPeer; if(!uid) return;
+  const input = $('dmInput'); const text = input.value.trim();
+  if(!text) return;
+  try{
+    await rpc('watch_send_dm', { p_code:state.pair, p_to:uid, p_text:text });
+    state.dms.push({ from_uid:state.uid, to_uid:uid, text:text, created_at:new Date().toISOString() });
+    input.value = ''; renderDetail();
+  }catch(e){
+    $('detailList').insertAdjacentHTML('beforeend', '<div class="bubble other" style="color:#fca5a5">发送失败：' + esc(e.message) + '</div>');
+  }
+}
+
+function openAddFriend(){ showSub('add'); const e=$('friendErr'); if(e) e.textContent=''; $('friendTarget').value=''; }
+async function submitFriendRequest(){
+  const target = $('friendTarget').value.trim();
+  const err = $('friendErr'); const btn = $('friendAddBtn');
+  if(!target){ err.textContent = '请输入账号或手表ID'; return; }
+  err.textContent = ''; btn.disabled = true; btn.textContent = '发送中…';
+  try{
+    const r = await rpc('watch_friend_request', { p_code:state.pair, p_friend:target });
+    err.style.color = '#34d399';
+    err.textContent = r.state === 'approved' ? '你们已经是好友' : '申请已发送，等待审核';
+    await loadAll(); backToList();
+  }catch(e){
+    err.style.color = '#fca5a5'; err.textContent = e.message || '发送失败';
+  }finally{
+    btn.disabled = false; btn.textContent = '发送申请';
+  }
+}
+
+function openReview(){ showSub('review'); renderReview(); }
+function renderReview(){
+  const box = $('reviewList'); clearChildren(box);
+  if(!state.pending.length){ box.innerHTML = '<div class="empty" style="padding:20px 6px">暂无待审核申请</div>'; return; }
+  state.pending.forEach(p => {
+    const card = document.createElement('div'); card.className = 'card';
+    const top = document.createElement('div'); top.className = 'row'; top.style.marginBottom = '10px';
+    const av = document.createElement('div'); av.className = 'peer'; av.textContent = (p.name||p.uid).charAt(0);
+    const body = document.createElement('div'); body.style.flex = '1';
+    const name = document.createElement('div'); name.className = 'peer-name'; name.textContent = p.name || p.uid;
+    const sub = document.createElement('div'); sub.className = 'peer-text'; sub.textContent = 'ID ' + (p.watch_id || '-') + ' · ' + p.uid;
+    body.append(name, sub); top.append(av, body);
+    const acts = document.createElement('div'); acts.className = 'act-row';
+    const ok = document.createElement('button'); ok.className = 'act-ok'; ok.textContent = '同意';
+    ok.onclick = () => decideFriend(p.uid, true);
+    const no = document.createElement('button'); no.className = 'act-no'; no.textContent = '拒绝';
+    no.onclick = () => decideFriend(p.uid, false);
+    acts.append(ok, no); card.append(top, acts); box.appendChild(card);
+  });
+}
+async function decideFriend(uid, approve){
+  try{
+    await rpc('watch_friend_decide', { p_code:state.pair, p_request_uid:uid, p_approve:approve });
+    await loadAll(); renderReview();
+  }catch(e){
+    $('reviewList').insertAdjacentHTML('beforeend', '<div class="bubble other" style="color:#fca5a5">' + esc(e.message) + '</div>');
   }
 }
 
@@ -334,6 +501,7 @@ function renderMe(){
     clearSession();
     state.pair = ''; state.uid = ''; state.profile = null;
     state.posts = []; state.dms = []; state.friends = []; state.pending = [];
+    state.chatView = 'list'; state.chatPeer = null; showSub('list');
     stopPoll(); switchLogin('qr'); createPair(); showLogin();
   };
 }
@@ -345,7 +513,18 @@ function bindDeck(){
     const i = Math.round(deck.scrollLeft / 362);
     state.active = i;
     $('homeTitle').textContent = TITLES[i] || '社区发帖';
+    $('chatPlus').style.display = i === 1 ? 'flex' : 'none';
     document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('on', idx === i));
+    if(i !== 1) $('chatMenu').classList.remove('show');
+  });
+  const toggleMenu = (ev) => { if(ev) ev.stopPropagation(); $('chatMenu').classList.toggle('show'); };
+  $('panelPlus').onclick = toggleMenu;
+  $('chatPlus').onclick = toggleMenu;
+  document.addEventListener('click', (e) => {
+    const menu = $('chatMenu');
+    if(menu.classList.contains('show') && !menu.contains(e.target) && e.target.id !== 'panelPlus' && e.target.id !== 'chatPlus'){
+      menu.classList.remove('show');
+    }
   });
   $('refreshBtn').onclick = () => { clearSession(); state.pair=''; createPair(); };
   $('pwdBtn').onclick = passwordLogin;
@@ -357,7 +536,7 @@ async function init(){
   if(s && s.pair && s.uid){
     state.pair = s.pair; state.uid = s.uid; state.profile = s.profile || null;
     // 先用本地缓存进入首页，再静默校验并刷新
-    renderPosts(); renderChat(); renderMe(); showHome();
+    renderPosts(); renderChatList(); renderMe(); showHome();
     try{
       const r = await rpc('watch_pair_status', { p_code:state.pair });
       if(r.status === 'approved'){ await loadAll(); return; }
@@ -371,6 +550,7 @@ async function init(){
 function resetToLogin(){
   state.pair = ''; state.uid = ''; state.profile = null;
   state.posts = []; state.dms = []; state.friends = []; state.pending = [];
+  state.chatView = 'list'; state.chatPeer = null; showSub('list');
   stopPoll(); switchLogin('qr'); createPair(); showLogin();
 }
 init();

@@ -6679,6 +6679,19 @@ function openWatchSet(){
   if(input) input.value = myName() || '';
   renderQuick();
 }
+// 昵称落库：后端 profiles.username 优先，旧 JSON 记录兜底
+async function persistNickname(me, name){
+  if(SB.client && SB.session && SB.uid){
+    try{
+      const rr = await SB.client.rpc('set_my_username', { p_name: name });
+      if(!rr.error) return 'cloud';
+    }catch(e){}
+  }
+  try{
+    await ghAppendRecord(GH_NAME_PATH, { uid:me, name, time:dmTime(Date.now()), ts:Date.now() }, 'zx_names');
+  }catch(e){}
+  return 'local';
+}
 async function saveWatchNick(){
   const me = myUid();
   if(!me) return;
@@ -6687,8 +6700,7 @@ async function saveWatchNick(){
   if(name.length < 2 || name.length > 20){ toastMsg('昵称需 2-20 个字'); return; }
   const dup = Object.keys(ACCOUNTS).some(uid => uid !== me && ACCOUNTS[uid].name === name);
   if(dup){ toastMsg('该昵称已被使用'); return; }
-  const rec = { uid: me, name: name, time: dmTime(Date.now()), ts: Date.now() };
-  try{ await ghAppendRecord(GH_NAME_PATH, rec, 'zx_names'); }catch(e){}
+  const where = await persistNickname(me, name);
   nameOverrides[me] = name; nameLoaded = true;
   localStorage.setItem('zx_names', JSON.stringify(nameOverrides));
   if(ACCOUNTS[me]) ACCOUNTS[me].name = name;
@@ -6696,7 +6708,7 @@ async function saveWatchNick(){
   const un = document.getElementById('unameText'); if(un) un.textContent = name;
   initNormalUsers(); renderUsers(window._userSearchKw || ''); renderStaff(ACCOUNTS[me]);
   renderMePage(); renderDmCenterPage(true);
-  toastMsg('昵称已更新并云端同步');
+  toastMsg(where === 'cloud' ? '昵称已更新并写入后端' : '昵称已更新，本地兜底保存');
 }
 async function clearAllDm(){
   if(!needBind('清除聊天记录')) return;
@@ -8398,10 +8410,7 @@ async function renameMe(){
   if(name.length < 2 || name.length > 20){ toastMsg('昵称需 2-20 个字'); return; }
   const dup = Object.keys(ACCOUNTS).some(uid => uid !== me && ACCOUNTS[uid].name === name);
   if(dup){ toastMsg('该昵称已被使用'); return; }
-  const rec = { uid: me, name: name, time: dmTime(Date.now()), ts: Date.now() };
-  try {
-    await ghAppendRecord(GH_NAME_PATH, rec, 'zx_names');
-  } catch(e){}
+  const where = await persistNickname(me, name);
   nameOverrides[me] = name;
   nameLoaded = true;
   localStorage.setItem('zx_names', JSON.stringify(nameOverrides));
@@ -8413,7 +8422,7 @@ async function renameMe(){
   renderStaff(ACCOUNTS[me]);
   renderMePage();
   renderDmCenterPage(true);
-  toastMsg('昵称已更新并云端同步');
+  toastMsg(where === 'cloud' ? '昵称已更新并写入后端' : '昵称已更新，本地兜底保存');
 }
 
 function closeProfile(){
