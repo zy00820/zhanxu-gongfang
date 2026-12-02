@@ -1356,7 +1356,16 @@ option{background:#fff;color:#1f2937}
           <div id="watchIdValue" style="font-size:22px;font-weight:700;letter-spacing:2px;color:#2563eb">--</div>
           <div id="watchIdMeta" style="font-size:11px;color:#9ca3af;margin-top:6px">编号固定不变</div>
         </div>
-        <div id="friendSummary" style="font-size:12px;color:#6b7280;line-height:1.8;text-align:center"></div>
+        <div id="friendSummary" style="display:none"></div>
+        <div id="friendEntry" onclick="openFriendsPage()" style="max-width:280px;margin:0 auto 12px;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.22);cursor:pointer">
+          <div style="width:34px;height:34px;border-radius:12px;background:rgba(52,211,153,0.14);display:flex;align-items:center;justify-content:center;color:#34d399;font-weight:600;font-size:15px">友</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;color:#1f2937;font-weight:600">好友列表</div>
+            <div id="friendEntryMeta" style="font-size:11px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">--</div>
+          </div>
+          <div style="color:#9ca3af;font-size:18px">›</div>
+        </div>
+        <div id="recentChat" style="max-width:280px;margin:0 auto 12px"></div>
         <div style="font-size:12px;color:#6b7280;line-height:1.8;text-align:center;margin-top:8px">其他功能开发中，暂未开放。</div>
       </div>
 
@@ -1365,6 +1374,7 @@ option{background:#fff;color:#1f2937}
         <div style="position:absolute;right:16px;top:72px;min-width:160px;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,0.25);padding:8px">
           <div onclick="closeFriendMenu();openAddFriend()" style="padding:12px 14px;border-radius:10px;font-size:14px;color:#1f2937;cursor:pointer">加好友</div>
           <div onclick="closeFriendMenu();openFriendReview()" style="padding:12px 14px;border-radius:10px;font-size:14px;color:#1f2937;cursor:pointer">好友审核</div>
+          <div onclick="closeFriendMenu();openWatchSet()" style="padding:12px 14px;border-radius:10px;font-size:14px;color:#1f2937;cursor:pointer">设置</div>
         </div>
       </div>
 
@@ -1397,6 +1407,48 @@ option{background:#fff;color:#1f2937}
           </div>
           <div style="flex:1;overflow-y:auto;padding:18px 16px">
             <div id="friendReviewBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 好友列表（单页） -->
+      <div id="friendListMask" onclick="if(event.target===this)closeFriendsPage()" style="display:none;position:fixed;inset:0;z-index:219;background:#ffffff">
+        <div style="position:absolute;inset:0;max-width:600px;margin:0 auto;display:flex;flex-direction:column;background:#ffffff">
+          <div style="display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid #eef0f4;background:#ffffff">
+            <button onclick="closeFriendsPage()" style="padding:7px 12px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;color:#6b7280;font-size:12px;cursor:pointer">返回</button>
+            <div style="flex:1;font-size:15px;color:#111827;font-weight:600;text-align:center">好友列表</div>
+            <div style="width:58px"></div>
+          </div>
+          <div style="flex:1;overflow-y:auto;padding:18px 16px">
+            <div id="friendListBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 腕上畅聊设置（单页） -->
+      <div id="watchSetMask" onclick="if(event.target===this)closeWatchSet()" style="display:none;position:fixed;inset:0;z-index:220;background:#ffffff">
+        <div style="position:absolute;inset:0;max-width:600px;margin:0 auto;display:flex;flex-direction:column;background:#ffffff">
+          <div style="display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid #eef0f4;background:#ffffff">
+            <button onclick="closeWatchSet()" style="padding:7px 12px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;color:#6b7280;font-size:12px;cursor:pointer">返回</button>
+            <div style="flex:1;font-size:15px;color:#111827;font-weight:600;text-align:center">腕上畅聊设置</div>
+            <div style="width:58px"></div>
+          </div>
+          <div style="flex:1;overflow-y:auto;padding:18px 16px">
+            <div style="max-width:420px;margin:0 auto">
+              <label style="display:block;font-size:13px;color:#374151;font-weight:600;margin-bottom:8px">手表昵称</label>
+              <input id="watchNickInput" maxlength="20" placeholder="2-20 个字" style="width:100%;padding:13px 14px;background:#f8f9fb;border:1px solid #e5e7eb;border-radius:12px;color:#111827;font-size:15px;outline:none">
+              <button id="watchNickSave" onclick="saveWatchNick()" style="width:100%;margin-top:12px;padding:12px;background:#2563eb;border:none;color:#fff;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer">保存昵称</button>
+
+              <div style="font-size:13px;color:#374151;font-weight:600;margin:26px 0 8px">快捷语言</div>
+              <div style="display:flex;gap:8px">
+                <input id="quickInput" maxlength="60" placeholder="输入常用语，回车添加" onkeydown="if(event.key==='Enter')addQuickPhrase()" style="flex:1;padding:12px 14px;background:#f8f9fb;border:1px solid #e5e7eb;border-radius:12px;color:#111827;font-size:14px;outline:none">
+                <button onclick="addQuickPhrase()" style="padding:12px 16px;background:rgba(115,184,255,0.14);border:1px solid rgba(115,184,255,0.32);color:#2563eb;border-radius:12px;font-size:13px;cursor:pointer">添加</button>
+              </div>
+              <div id="quickList" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>
+
+              <div style="font-size:13px;color:#374151;font-weight:600;margin:26px 0 8px">聊天记录</div>
+              <button onclick="clearAllDm()" style="width:100%;padding:13px;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer">清除全部聊天记录</button>
+            </div>
           </div>
         </div>
       </div>
@@ -6464,15 +6516,18 @@ async function submitFriendRequest(){
 
 async function loadFriendSummary(){
   const box = document.getElementById('friendSummary');
-  if(!box) return;
-  if(!SB.client || !SB.uid){ box.textContent = ''; return; }
+  const entry = document.getElementById('friendEntryMeta');
+  if(!box && !entry) return;
+  if(!SB.client || !SB.uid){ box.textContent = ''; if(entry) entry.textContent = '登录后查看'; return; }
   try{
     const rr = await SB.client.rpc('friend_list', {});
     if(rr.error) return;
     friendCache = { friends: rr.data?.friends || [], pending: rr.data?.pending || [] };
     const f = friendCache.friends.length, p = friendCache.pending.length;
     box.textContent = f ? `好友 ${f} 人${p ? ' · 待审核 ' + p + ' 条' : ''}` : (p ? `待审核 ${p} 条申请` : '暂无好友，点击右上角添加');
-  }catch(e){ box.textContent = ''; }
+    if(entry) entry.textContent = f ? `${f} 位好友${p ? ' · ' + p + ' 条待审' : ''}` : (p ? `${p} 条待审核申请` : '暂无好友');
+  }catch(e){ box.textContent = ''; if(entry) entry.textContent = '--'; }
+  renderRecentChat();
 }
 
 async function renderFriendReview(){
@@ -6523,6 +6578,140 @@ async function decideFriend(uid, approve){
     await renderFriendReview();
     await loadFriendSummary();
   }catch(e){ toastMsg(e.message || '操作失败'); }
+}
+
+/* ===== 好友列表整页 ===== */
+function closeFriendsPage(){ document.getElementById('friendListMask').style.display = 'none'; }
+async function openFriendsPage(){
+  document.getElementById('friendListMask').style.display = 'block';
+  const box = document.getElementById('friendListBox');
+  box.innerHTML = '<div style="text-align:center;color:#9ca3af;font-size:13px;padding:16px">加载中…</div>';
+  if(!await ensureSbSession()){ box.innerHTML = '<div style="text-align:center;color:#6b7280;font-size:13px;padding:20px">云端未连接，请先绑定后端账号</div>'; return; }
+  try{
+    const rr = await SB.client.rpc('friend_list', {});
+    if(rr.error) throw new Error(rr.error.message);
+    friendCache = { friends: rr.data?.friends || [], pending: rr.data?.pending || [] };
+    renderFriendList();
+  }catch(e){
+    box.innerHTML = '<div style="text-align:center;color:#ef4444;font-size:13px;padding:16px">' + escS(e.message||'加载失败') + '</div>';
+  }
+}
+function renderFriendList(){
+  const box = document.getElementById('friendListBox');
+  if(!box) return;
+  const list = friendCache.friends || [];
+  if(!list.length){ box.innerHTML = '<div style="text-align:center;color:#9ca3af;font-size:13px;padding:24px">暂无好友，点击右上角「加好友」</div>'; return; }
+  box.innerHTML = list.map(f => {
+    const nm = escS(f.name || f.uid);
+    return '<div onclick="closeFriendsPage();openDm(\'' + f.uid + '\')" style="display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:14px;background:#f8f9fb;border:1px solid #eef0f4;margin-bottom:10px;cursor:pointer">'
+      + '<div style="width:38px;height:38px;border-radius:14px;background:rgba(52,211,153,0.14);display:flex;align-items:center;justify-content:center;color:#34d399;font-weight:600">' + nm.charAt(0) + '</div>'
+      + '<div style="flex:1;min-width:0"><div style="font-size:14px;color:#1f2937">' + nm + '</div>'
+      + '<div style="font-size:11px;color:#6b7280;margin-top:2px">ID ' + (f.watch_id || '-') + ' · ' + escS(f.uid) + '</div></div>'
+      + '<div style="color:#9ca3af;font-size:18px">›</div></div>';
+  }).join('');
+}
+
+/* ===== 最近聊天记录 ===== */
+async function renderRecentChat(){
+  const box = document.getElementById('recentChat');
+  if(!box) return;
+  const me = myUid();
+  if(!me){ box.innerHTML = ''; return; }
+  if(!dmLoaded){ try{ await loadDmData(); }catch(e){} }
+  const mine = dmCache.filter(m => m && (m.from === me || m.to === me)).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!mine.length){ box.innerHTML = '<div style="text-align:center;color:#9ca3af;font-size:12px;padding:10px">暂无最近聊天</div>'; return; }
+  const conv = {};
+  mine.forEach(m=>{
+    const peer = m.from === me ? m.to : m.from;
+    if(!peer) return;
+    if(!conv[peer]) conv[peer] = { peer: String(peer), last: m };
+  });
+  const peers = Object.values(conv).slice(0, 5);
+  box.innerHTML = '<div style="font-size:12px;font-weight:600;color:#374151;margin:0 2px 8px">最近聊天</div>' + peers.map(cv=>{
+    const acc = ACCOUNTS[cv.peer] || {};
+    const isMine = cv.last.from === me;
+    return '<div onclick="openDm(\'' + cv.peer + '\')" style="display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:#f8f9fb;border:1px solid #eef0f4;margin-bottom:8px;cursor:pointer">'
+      + '<div style="width:32px;height:32px;border-radius:12px;background:rgba(115,184,255,0.16);display:flex;align-items:center;justify-content:center;color:#2563eb;font-weight:600;font-size:13px">' + escS(String(acc.name||cv.peer||'?').charAt(0)) + '</div>'
+      + '<div style="flex:1;min-width:0"><div style="font-size:13px;color:#1f2937">' + escS(acc.name||cv.peer) + '</div>'
+      + '<div style="font-size:11px;color:#6b7280;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (isMine?'我：':'对方：') + escS(String(cv.last.text||'')) + '</div></div>'
+      + '<div style="font-size:10px;color:#4a5c78">' + dmTime(cv.last.ts) + '</div></div>';
+  }).join('');
+}
+
+/* ===== 快捷语言 ===== */
+const DEFAULT_QUICK = ['你好，在吗？', '收到', '好的', '谢谢', '马上就来'];
+function loadQuick(){
+  try{
+    const raw = JSON.parse(localStorage.getItem('hq_quick_phrases') || 'null');
+    if(Array.isArray(raw) && raw.length) return raw;
+  }catch(e){}
+  return DEFAULT_QUICK.slice();
+}
+function saveQuick(list){ localStorage.setItem('hq_quick_phrases', JSON.stringify(list)); }
+function renderQuick(){
+  const box = document.getElementById('quickList');
+  if(!box) return;
+  const list = loadQuick();
+  box.innerHTML = list.map((q,i) =>
+    '<div style="display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:#f8f9fb;border:1px solid #eef0f4">'
+    + '<div style="flex:1;min-width:0;font-size:13px;color:#1f2937;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escS(q) + '</div>'
+    + '<button onclick="delQuickPhrase(' + i + ')" style="padding:6px 10px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;color:#dc2626;font-size:12px;cursor:pointer">删除</button></div>'
+  ).join('') || '<div style="text-align:center;color:#9ca3af;font-size:12px;padding:10px">暂无常用语</div>';
+}
+function addQuickPhrase(){
+  const input = document.getElementById('quickInput');
+  const text = input.value.trim();
+  if(!text){ toastMsg('请输入常用语'); return; }
+  const list = loadQuick();
+  if(list.includes(text)){ toastMsg('该常用语已存在'); return; }
+  if(list.length >= 20){ toastMsg('常用语最多 20 条'); return; }
+  list.push(text); saveQuick(list); input.value = ''; renderQuick();
+}
+function delQuickPhrase(i){
+  const list = loadQuick(); list.splice(i,1); saveQuick(list); renderQuick();
+}
+
+/* ===== 腕上畅聊设置整页 ===== */
+function closeWatchSet(){ document.getElementById('watchSetMask').style.display = 'none'; }
+function openWatchSet(){
+  document.getElementById('watchSetMask').style.display = 'block';
+  const input = document.getElementById('watchNickInput');
+  if(input) input.value = myName() || '';
+  renderQuick();
+}
+async function saveWatchNick(){
+  const me = myUid();
+  if(!me) return;
+  const input = document.getElementById('watchNickInput');
+  const name = String(input.value || '').trim();
+  if(name.length < 2 || name.length > 20){ toastMsg('昵称需 2-20 个字'); return; }
+  const dup = Object.keys(ACCOUNTS).some(uid => uid !== me && ACCOUNTS[uid].name === name);
+  if(dup){ toastMsg('该昵称已被使用'); return; }
+  const rec = { uid: me, name: name, time: dmTime(Date.now()), ts: Date.now() };
+  try{ await ghAppendRecord(GH_NAME_PATH, rec, 'zx_names'); }catch(e){}
+  nameOverrides[me] = name; nameLoaded = true;
+  localStorage.setItem('zx_names', JSON.stringify(nameOverrides));
+  if(ACCOUNTS[me]) ACCOUNTS[me].name = name;
+  const at = document.getElementById('avatarText'); if(at) at.textContent = name.charAt(0);
+  const un = document.getElementById('unameText'); if(un) un.textContent = name;
+  initNormalUsers(); renderUsers(window._userSearchKw || ''); renderStaff(ACCOUNTS[me]);
+  renderMePage(); renderDmCenterPage(true);
+  toastMsg('昵称已更新并云端同步');
+}
+async function clearAllDm(){
+  if(!needBind('清除聊天记录')) return;
+  const me = myUid();
+  const ok = await glassConfirm('清除聊天记录', '确认清空与所有人的全部私信？删除后不可恢复');
+  if(!ok) return;
+  const peers = [...new Set(dmCache.filter(m=>m&&(m.from===me||m.to===me)).map(m=>m.from===me?m.to:m.from))].filter(Boolean);
+  dmCache = [];
+  let dbFail = 0;
+  for(const p of peers){ try{ if(!await sbClearDmPeer(p)) dbFail++; }catch(e){ dbFail++; } }
+  try{
+    await ghWriteRecords(GH_DM_PATH, dmCache, 'zx_dms');
+    toastMsg(dbFail ? '已清本地，部分云端记录清理失败' : '全部聊天记录已清除');
+  }catch(e){ toastMsg('保存失败，请检查网络'); }
+  renderDmCenterPage(true); renderRecentChat();
 }
 function dmSubTab(k){
   dmSub = k;
