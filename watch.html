@@ -154,7 +154,33 @@ body{display:flex;align-items:center;justify-content:center}
           <div onclick="openReview()">好友审核</div>
         </div>
       </div>
-      <div class="panel" id="mePanel"></div>
+      <div class="panel" id="mePanel" style="position:relative">
+        <div class="subview active" id="meHomeView"></div>
+        <div class="subview" id="meSetView">
+          <div class="sub-head">
+            <button class="icon-btn" onclick="backMeHome()">‹</button>
+            <div class="tt">设置</div>
+          </div>
+          <div class="sub-body">
+            <div class="field"><label>手表昵称</label><input id="watchNickInput" maxlength="20" placeholder="2-20 个字"></div>
+            <button class="btn" id="watchNickSave" style="width:100%;margin-bottom:6px" onclick="saveWatchNick()">保存昵称</button>
+            <div id="nickErr" class="status" style="color:#fca5a5;min-height:18px;margin-bottom:6px"></div>
+
+            <div class="set-title">快捷语言</div>
+            <div class="compose">
+              <input id="quickInput" maxlength="60" placeholder="常用语" onkeydown="if(event.key==='Enter')addQuickPhrase()">
+              <button class="btn" style="min-height:44px;padding:0 14px" onclick="addQuickPhrase()">添加</button>
+            </div>
+            <div id="quickList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>
+
+            <div class="set-title">聊天记录</div>
+            <button class="btn logout" id="clearDmBtn" style="width:100%">清除全部聊天记录</button>
+
+            <div class="set-title">账号</div>
+            <button class="btn logout" id="logoutBtn" style="width:100%">退出登录</button>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="dotbar"><span class="dot on" data-i="0"></span><span class="dot" data-i="1"></span><span class="dot" data-i="2"></span></div>
   </section>
@@ -344,6 +370,8 @@ function fmtTime(iso){
 }
 
 function dmPeerOf(m){ return m.from_uid === state.uid ? m.to_uid : m.from_uid; }
+function friendUids(){ return new Set(state.friends.map(f => String(f.uid))); }
+function isFriend(uid){ return friendUids().has(String(uid)); }
 
 function showSub(view){
   state.chatView = view;
@@ -373,7 +401,7 @@ function renderChatList(){
 
   const map = new Map();
   state.dms.forEach(m => {
-    const peer = dmPeerOf(m); if(!peer) return;
+    const peer = dmPeerOf(m); if(!peer || !isFriend(peer)) return;
     const prev = map.get(peer);
     if(!prev || new Date(m.created_at||0).getTime() > new Date(prev.created_at||0).getTime()) map.set(peer, m);
   });
@@ -395,6 +423,7 @@ function renderChatList(){
 }
 
 function openChat(uid){
+  if(!isFriend(uid)){ $('friendErr').textContent = '对方不是你的好友，无法聊天'; return; }
   state.chatPeer = uid;
   showSub('detail');
   renderDetail();
@@ -417,6 +446,7 @@ function renderDetail(){
 }
 async function sendDm(){
   const uid = state.chatPeer; if(!uid) return;
+  if(!isFriend(uid)){ $('detailList').insertAdjacentHTML('beforeend', '<div class="bubble other" style="color:#fca5a5">对方不是好友，无法聊天</div>'); return; }
   const input = $('dmInput'); const text = input.value.trim();
   if(!text) return;
   try{
@@ -476,7 +506,7 @@ async function decideFriend(uid, approve){
 }
 
 function renderMe(){
-  const el = $('mePanel'); clearChildren(el);
+  const el = $('meHomeView'); clearChildren(el);
   const p = state.profile || { uid:state.uid, name:nameOf(state.uid), role:'user', level:'用户', balance:0, coin:0, watch_id:null };
   const wid = p.watch_id != null ? p.watch_id : watchIdOf(state.uid);
   el.innerHTML = `
@@ -493,17 +523,86 @@ function renderMe(){
         <div class="me-item"><b>¥${Number(p.balance || 0).toFixed(2)}</b><span>余额</span></div>
         <div class="me-item"><b>${Number(p.coin || 0)}</b><span>积分</span></div>
       </div>
-      <div class="set-title">设置</div>
-      <button class="btn logout" id="logoutBtn">退出登录</button>
+      <button class="btn" id="meSetBtn" style="margin-top:16px;width:100%">设置</button>
     </div>`;
-  $('logoutBtn').onclick = () => {
-    clearSession();
-    state.pair = ''; state.uid = ''; state.profile = null;
-    state.posts = []; state.dms = []; state.friends = []; state.pending = [];
-    state.chatView = 'list'; state.chatPeer = null; showSub('list');
-    stopPoll(); switchLogin('qr'); createPair(); showLogin();
-  };
+  $('meSetBtn').onclick = openMeSet;
 }
+
+function showMeSub(view){
+  $('meHomeView').classList.toggle('active', view === 'home');
+  $('meSetView').classList.toggle('active', view === 'set');
+}
+function backMeHome(){ showMeSub('home'); }
+
+function openMeSet(){
+  showMeSub('set');
+  const p = state.profile || {};
+  $('watchNickInput').value = p.name || nameOf(state.uid) || '';
+  $('nickErr').textContent = '';
+  $('clearDmBtn').textContent = '清除全部聊天记录';
+  renderQuick();
+}
+
+async function saveWatchNick(){
+  const input = $('watchNickInput'); const err = $('nickErr');
+  const name = String(input.value || '').trim();
+  if(name.length < 2 || name.length > 20){ err.style.color='#fca5a5'; err.textContent = '昵称需 2-20 个字'; return; }
+  err.textContent = '';
+  try{
+    const r = await rpc('watch_set_nickname', { p_code:state.pair, p_name:name });
+    if(state.profile) state.profile.name = r.name || name; else state.profile = { name };
+    saveSession(); renderMe();
+    err.style.color = '#34d399'; err.textContent = '昵称已保存';
+  }catch(e){
+    err.style.color = '#fca5a5'; err.textContent = e.message || '保存失败';
+  }
+}
+
+// ===== 快捷语言（本地） =====
+const DEFAULT_QUICK = ['你好，在吗？', '收到', '好的', '谢谢', '马上就来'];
+function loadQuick(){
+  try{
+    const raw = JSON.parse(localStorage.getItem('hq_watch_quick') || 'null');
+    if(Array.isArray(raw) && raw.length) return raw;
+  }catch(e){}
+  return DEFAULT_QUICK.slice();
+}
+function saveQuick(list){ localStorage.setItem('hq_watch_quick', JSON.stringify(list)); }
+function renderQuick(){
+  const box = $('quickList'); if(!box) return;
+  const list = loadQuick();
+  box.innerHTML = list.map((q,i) =>
+    '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)">'
+    + '<div style="flex:1;min-width:0;font-size:12px;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(q) + '</div>'
+    + '<button onclick="delQuickPhrase(' + i + ')" style="padding:6px 10px;border-radius:8px;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.3);color:#fca5a5;font-size:11px;cursor:pointer">删除</button></div>'
+  ).join('') || '<div class="empty" style="padding:14px 6px">暂无常用语</div>';
+}
+function addQuickPhrase(){
+  const input = $('quickInput'); const text = input.value.trim();
+  if(!text) return;
+  const list = loadQuick();
+  if(list.includes(text)){ toastQuick('该常用语已存在'); return; }
+  if(list.length >= 20){ toastQuick('最多 20 条'); return; }
+  list.push(text); saveQuick(list); input.value = ''; renderQuick();
+}
+function delQuickPhrase(i){ const list = loadQuick(); list.splice(i,1); saveQuick(list); renderQuick(); }
+function toastQuick(msg){ const e=$('nickErr'); if(e){ e.style.color='#fca5a5'; e.textContent=msg; } }
+
+async function clearAllDm(){
+  const btn = $('clearDmBtn');
+  try{ await rpc('watch_clear_dms', { p_code:state.pair }); }catch(e){}
+  state.dms = []; renderChatList();
+  btn.textContent = '已清除';
+}
+
+function doLogout(){
+  clearSession();
+  state.pair = ''; state.uid = ''; state.profile = null;
+  state.posts = []; state.dms = []; state.friends = []; state.pending = [];
+  state.chatView = 'list'; state.chatPeer = null; showSub('list'); showMeSub('home');
+  stopPoll(); switchLogin('qr'); createPair(); showLogin();
+}
+
 
 const TITLES = ['社区发帖','腕上畅聊','我的'];
 function bindDeck(){
@@ -527,6 +626,8 @@ function bindDeck(){
   });
   $('refreshBtn').onclick = () => { clearSession(); state.pair=''; createPair(); };
   $('pwdBtn').onclick = passwordLogin;
+  $('logoutBtn').onclick = doLogout;
+  $('clearDmBtn').onclick = clearAllDm;
 }
 
 async function init(){
