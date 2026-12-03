@@ -347,9 +347,8 @@ function dmPeerOf(m){ return m.from_uid === state.uid ? m.to_uid : m.from_uid; }
 
 function showSub(view){
   state.chatView = view;
-  ['chatListView','chatDetailView','chatAddView','chatReviewView'].forEach(id=>{
-    $(id).classList.toggle('active', id === view + 'View');
-  });
+  const map = { list:'chatListView', detail:'chatDetailView', add:'chatAddView', review:'chatReviewView' };
+  Object.keys(map).forEach(k => { $(map[k]).classList.toggle('active', k === view); });
   $('chatMenu').classList.remove('show');
 }
 function backToList(){ showSub('list'); renderChatList(); }
