@@ -1,0 +1,37 @@
+{
+  "package": "com.hengqing.watchchat",
+  "name": "腕上畅聊",
+  "versionName": "1.2.5",
+  "versionCode": 125,
+  "minPlatformVersion": 1070,
+  "icon": "/assets/images/icon.png",
+  "features": [
+    { "name": "system.prompt" },
+    { "name": "system.router" },
+    { "name": "system.fetch" },
+    { "name": "system.storage" }
+  ],
+  "permissions": [
+    { "origin": "*" }
+  ],
+  "config": {
+    "logLevel": "debug",
+    "designWidth": 390
+  },
+  "router": {
+    "entry": "pages/Main",
+    "pages": {
+      "pages/Main": { "component": "index" }
+    }
+  },
+  "display": {
+    "titleBarBackgroundColor": "#0f172a",
+    "titleBarTextColor": "#e2e8f0",
+    "menu": false,
+    "pages": {
+      "pages/Main": { "titleBarText": "腕上畅聊", "menu": false }
+    }
+  },
+  "deviceTypeList": ["watch", "watch-square"],
+  "appCategory": ["social"]
+}
