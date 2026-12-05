@@ -404,8 +404,8 @@ option{background:#fff;color:#1f2937}
       </div>
       <button class="btn-login" onclick="openQrGenerate()" style="margin-top:12px;background:linear-gradient(135deg,#60a5fa,#a78bfa)">生成二维码登录</button>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
-        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.0 更新</div>
-        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 腕抽手表端上线：每日 5 次免费抽奖，金币即积分<br>· 腕上畅聊登录页重做，二维码可直接扫码登录<br>· 下载中心上线：多镜像 + zip 备选 + 源码包</div>
+        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.1 更新</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 修正「开发者」标签误标：仅审核通过的开发者显示<br>· 封号入口增加权限校验：仅超管与管理员可操作<br>· 腕抽、腕上畅聊与下载中心已合入</div>
       </div>
     </div>
 
@@ -623,7 +623,7 @@ option{background:#fff;color:#1f2937}
         <span style="font-size:14px;color:#1f2937">关于恒擎云</span>
         <span style="display:flex;align-items:center;gap:5px">
           <span style="font-size:10px;color:#6b7280">点击3次即可查看更新日志</span>
-          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.0</span>
+          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.1</span>
         </span>
       </div>
       <button onclick="closeSettings();doLogout()" style="width:100%;margin-top:16px;padding:13px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer">退出登录</button>
@@ -1471,7 +1471,7 @@ option{background:#fff;color:#1f2937}
             <div style="font-size:11px;color:#6b7280;margin-top:3px">设置 · 连点版本号 3 次进入</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.0</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.1</span>
             <button onclick="closeChangelog()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
           </div>
         </div>
@@ -5509,6 +5509,11 @@ async function renderMyTickets(){
 // ===== 更新日志 =====
 function renderChangelog(){
   const logs = [
+    { ver: 'v1.3.1', date: '2026-12-06', items: [
+      '修正用户列表「开发者」标签误标：授权名单与审核记录不一致，已按审核通过名单清理',
+      '封号入口增加操作者权限校验，此前普通用户登录也能看到封号按钮，现仅超管与管理员可见',
+      '封号目标限定为普通用户，管理员与超管自身不在可封范围'
+    ]},
     { ver: 'v1.3.0', date: '2026-12-06', items: [
       '腕上畅聊登录页重做：账号登录恢复可切换，二维码改为真实可扫，扫码流程收敛为「生成配对码 + 轮询状态」',
       '腕抽手表端上线：扫码配对与账号密码双登录，每日 5 次免费抽奖，奖池为积分，金币等同积分',
@@ -7240,10 +7245,16 @@ function applyBans(){
 }
 function isBanned(uid){ return banCache.indexOf(uid) >= 0; }
 function isManageable(uid){
+  // 操作者必须是超管或管理员，否则看不到封号入口
+  const me = sessionStorage.getItem('zx_user');
+  const meAcc = ACCOUNTS[me];
+  if(!meAcc) return false;
+  if(meAcc.level !== '超级管理员' && meAcc.level !== '管理员') return false;
+  // 只能处理普通用户，且不能操作自己
+  if(String(me) === String(uid)) return false;
   const acc = ACCOUNTS[uid];
   if(!acc) return false;
-  if(acc.level !== '用户') return false;
-  return sessionStorage.getItem('zx_user') !== uid;
+  return acc.level === '用户';
 }
 async function setUserBan(uid, banned){
   if(!needBind('封禁或解封账号')) return false;
