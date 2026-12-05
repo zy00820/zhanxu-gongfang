@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>恒擎云 · 私信、群聊与社区</title>
-<meta name="description" content="恒擎云把一对一私信、小范围群聊和公开社区放进同一套界面，云端同步，随时接着聊。">
+<title>恒擎云 · 私信、腕上畅聊与社区</title>
+<meta name="description" content="恒擎云把一对一私信、手表端腕上畅聊和公开社区放进同一套界面，云端同步，随时接着聊。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2373b8ff'/%3E%3Cstop offset='1' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230a0f1a'/%3E%3Cpath d='M18 22h28M18 32h20M18 42h12' stroke='url(%23g)' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@600&display=swap">
 <style>
@@ -146,24 +146,22 @@ h2{font-size:clamp(24px,3vw,36px);font-weight:600;line-height:1.4;letter-spacing
 .chatinput div{flex:1;font-size:11.5px;color:var(--dim);padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
 .chatinput b{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(115,184,255,.18);border:1px solid rgba(115,184,255,.34);color:#9cc8ff;font-size:11px;font-weight:500}
 
-/* 群聊：纯白背景演示 */
-.groupwin{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#fff;box-shadow:0 24px 50px -30px rgba(0,0,0,.65)}
-.gbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eef1f6}
-.gbar b{font-size:13px;color:#162032;font-weight:600}
-.gbar small{font-size:10px;color:#93a1b6}
-.gbody{padding:16px;display:flex;flex-direction:column;gap:9px}
-.gmsg{display:flex;gap:8px;align-items:flex-start;max-width:86%}
-.gmsg.self{align-self:flex-end;flex-direction:row-reverse}
-.gav{width:26px;height:26px;border-radius:8px;flex-shrink:0;display:grid;place-items:center;font-size:10.5px;color:#fff;background:linear-gradient(135deg,#60a5fa,#3b82f6)}
-.gav.v2{background:linear-gradient(135deg,#a78bfa,#8b5cf6)}
-.gav.v3{background:linear-gradient(135deg,#34d399,#10b981)}
-.gtext{padding:8px 11px;border-radius:10px;background:#f3f6fb;color:#22314a;font-size:11.5px;line-height:1.65}
-.gtext b{display:block;font-size:9.5px;color:#7b8da6;font-weight:500;margin-bottom:2px}
-.gtext.blue{background:#2f7cf6;color:#fff}
-.gtext.blue b{color:rgba(255,255,255,.72)}
-.ginput{display:flex;gap:8px;padding:10px 16px;border-top:1px solid #eef1f6;align-items:center}
-.ginput div{flex:1;font-size:11.5px;color:#9aa8bd;padding:8px 12px;border-radius:9px;background:#f5f7fa}
-.ginput b{width:32px;height:32px;border-radius:8px;background:#2f7cf6;color:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:500}
+/* 腕上畅聊：手表演示 */
+.watchwrap{display:flex;justify-content:center;padding:10px 0}
+.watchwin{position:relative;width:228px;border-radius:36px;padding:14px 12px 16px;background:linear-gradient(160deg,#121a2b,#0a0f1a);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 50px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+.watchwin::before{content:"";position:absolute;right:-5px;top:26px;width:5px;height:16px;border-radius:3px;background:#2a3548;border:1px solid rgba(255,255,255,.1)}
+.wbar{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 12px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.wbar b{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:#e8f1ff}
+.wbar b i{width:6px;height:6px;border-radius:50%;background:var(--mint);display:block;box-shadow:0 0 8px var(--mint)}
+.wbar small{font-size:9.5px;color:var(--dim)}
+.wlist{display:flex;flex-direction:column;gap:13px}
+.wrow{display:flex;align-items:center;gap:10px}
+.wav{width:32px;height:32px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#8fc6ff,#a78bfa)}
+.wav.v2{background:linear-gradient(135deg,#a78bfa,#8b5cf6)}
+.wav.v3{background:linear-gradient(135deg,#34d399,#10b981)}
+.wmeta{min-width:0}
+.wmeta b{display:block;font-size:12px;font-weight:500;color:#e6efff}
+.wmeta span{display:block;font-size:10.5px;color:var(--dim);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
 
 /* 社区演示 */
 .feed{display:grid;gap:12px}
@@ -218,7 +216,7 @@ footer a:hover{color:#cfe6ff}
   .stack{height:auto;display:flex;flex-direction:column;gap:12px;margin-top:22px}
   .panel{position:relative;width:100%;left:auto;right:auto;top:auto;bottom:auto;animation:none}
   .p-post{display:none}
-  .chatbody,.gbody{min-height:0}
+  .chatbody{min-height:0}
 }
 @media(max-width:520px){
   h1{font-size:31px}
@@ -239,7 +237,7 @@ footer a:hover{color:#cfe6ff}
       </a>
       <div class="navlinks">
         <a href="#dm">私信</a>
-        <a href="#group">群聊</a>
+        <a href="#watch">腕上畅聊</a>
         <a href="#community">社区</a>
         <a href="#join">关于</a>
       </div>
@@ -256,7 +254,7 @@ footer a:hover{color:#cfe6ff}
       <div>
         <div class="eyebrow rv"><i></i>恒擎云 · 沟通与社区</div>
         <h1 class="rv">把想说的话，<br>放进<em>同一个界面</em></h1>
-        <p class="lede rv">一对一私信、三十人以内的小群、公开的社区帖子——恒擎云把它们收在一处。不用来回切换应用，打开就能找到人、说上话、留下记录。</p>
+        <p class="lede rv">一对一私信、手表端腕上畅聊、公开的社区帖子——恒擎云把它们收在一处。不用来回切换应用，手机和手表都能找到人、说上话、留下记录。</p>
         <div class="ctaRow rv">
           <a class="btn btn-main" href="admin.html" target="_blank" rel="noopener">
             打开恒擎云
@@ -287,21 +285,21 @@ footer a:hover{color:#cfe6ff}
           </div>
           <div class="bub them">开发者中心那版我看过了，上传流程顺了不少。</div>
           <div class="bub me">rpk 的限制加上了，审核也挪到同一页了。<time>21:04</time></div>
-          <div class="bub them">那就发吧，我这边同步一下群公告。</div>
+          <div class="bub them">那就发吧，我这边同步一下说明。</div>
         </div>
 
         <div class="panel p-group">
           <div class="p-head" style="border-bottom-color:rgba(255,255,255,.07)">
-            <div class="av" style="background:linear-gradient(135deg,#a78bfa,#8b5cf6)">栈</div>
-            <div><b>栈序开发组</b><small>5 人 · 群聊</small></div>
+            <div class="av" style="background:linear-gradient(135deg,#a78bfa,#8b5cf6)">聊</div>
+            <div><b>腕上畅聊</b><small>iQOO Watch GT</small></div>
           </div>
           <div class="g-row">
             <div class="av" style="background:linear-gradient(135deg,#34d399,#10b981)">周</div>
-            <div class="g-bub"><b>周天浩</b>提现的剩余时间显示出来了。</div>
+            <div class="g-bub"><b>周天浩</b>手表上收到消息，抬手就能回。</div>
           </div>
           <div class="g-row">
             <div class="av">陆</div>
-            <div class="g-bub"><b>陆宇</b>晚点我再跑一遍手机端。</div>
+            <div class="g-bub"><b>陆宇</b>好友列表和手机端保持同步。</div>
           </div>
         </div>
       </div>
@@ -329,7 +327,7 @@ footer a:hover{color:#cfe6ff}
             </li>
             <li>
               <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
-              <div><b>消息页统一收口</b><span>单聊与群聊分开列出，最近说话的排在上面，一眼能找到。</span></div>
+              <div><b>消息页统一收口</b><span>私信与腕上畅聊分开列出，最近说话的排在上面，一眼能找到。</span></div>
             </li>
           </ul>
         </div>
@@ -340,7 +338,7 @@ footer a:hover{color:#cfe6ff}
               <div class="chatbody">
                 <div class="cb them">开发者中心那版我看过了，上传流程顺了不少。</div>
                 <div class="cb me">rpk 的限制加上了，审核也挪到同一页了。<span>21:04</span></div>
-                <div class="cb them">那就发吧，我这边同步一下群公告。</div>
+                <div class="cb them">那就发吧，我这边同步一下说明。</div>
                 <div class="cb me">好，发完我把说明补上。<span>21:07</span></div>
               </div>
               <div class="chatinput"><div>写点什么…</div><b>发送</b></div>
@@ -351,54 +349,51 @@ footer a:hover{color:#cfe6ff}
     </div>
   </section>
 
-  <!-- ===== 群聊 ===== -->
-  <section id="group">
+  <!-- ===== 腕上畅聊 ===== -->
+  <section id="watch">
     <div class="wrap">
       <div class="sec-head rv">
-        <div class="kicker"><span class="num">02</span><span>群聊</span><span class="rule"></span></div>
-        <h2>三十个人以内，够用就好</h2>
-        <p class="sec-sub">小组协作不需要大群。建一个群，把相关的人拉进来，事情在同一个对话框里推进。</p>
+        <div class="kicker"><span class="num">02</span><span>腕上畅聊</span><span class="rule"></span></div>
+        <h2>抬抬手，消息就在手腕上</h2>
+        <p class="sec-sub">手表端配套手机使用，扫码或账号登录后，好友列表与手机端同步，抬手就能回消息。</p>
       </div>
       <div class="row flip">
         <div class="copy rv">
           <ul class="points">
             <li>
+              <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/><path d="M7 10l2 2 4-4"/></svg></span>
+              <div><b>扫码或账号登录</b><span>用手机端扫码，或在手表上输入账号密码配对，登录状态持久保留。</span></div>
+            </li>
+            <li>
               <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1"/><circle cx="9.5" cy="7" r="3.5"/><path d="M21 20v-1a4 4 0 0 0-3-3.9M15.5 3.6a3.5 3.5 0 0 1 0 6.8"/></svg></span>
-              <div><b>一键建群，上限 30 人</b><span>消息页右上角「创建群聊」，勾选成员即可开始，不需要群号。</span></div>
+              <div><b>好友列表同步</b><span>好友、好友审核和最近聊天都与手机端腕上畅聊保持一致，不用重复添加。</span></div>
             </li>
             <li>
-              <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h6M7 14h9"/></svg></span>
-              <div><b>纯白聊天背景</b><span>清爽的白底、清楚的气泡归属，长对话也不容易看串行。</span></div>
-            </li>
-            <li>
-              <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/></svg></span>
-              <div><b>群消息同样留档</b><span>发言写入云端记录，进群就能翻到之前的讨论。</span></div>
+              <span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M20 10c0 5-3.6 8-8 9-4.4-1-8-4-8-9V7l8-4 8 4z"/><path d="M9 12l2 2 4-4"/></svg></span>
+              <div><b>精简手表界面</b><span>可改手表昵称、设置快捷语言；设置里也能清除聊天记录、退出登录。</span></div>
             </li>
           </ul>
         </div>
         <div class="demo rv">
           <div class="inner">
-            <div class="groupwin">
-              <div class="gbar"><b>栈序开发组 <span style="font-weight:400;color:#9aa8bd;font-size:10.5px">5 人</span></b><small>群聊</small></div>
-              <div class="gbody">
-                <div class="gmsg">
-                  <div class="gav v3">周</div>
-                  <div class="gtext"><b>周天浩</b>今天签到数据我核对过了，积分对得上。</div>
-                </div>
-                <div class="gmsg">
-                  <div class="gav v2">陆</div>
-                  <div class="gtext"><b>陆宇</b>手机端那个圆角我再调一下，晚上发截图。</div>
-                </div>
-                <div class="gmsg self">
-                  <div class="gav">张</div>
-                  <div class="gtext blue"><b>我</b>好，先把私信那条链路走完。</div>
-                </div>
-                <div class="gmsg">
-                  <div class="gav v3">周</div>
-                  <div class="gtext"><b>周天浩</b>没问题，公告我这边同步。</div>
+            <div class="watchwrap">
+              <div class="watchwin">
+                <div class="wbar"><b><i></i>腕上畅聊</b><small>手表</small></div>
+                <div class="wlist">
+                  <div class="wrow">
+                    <div class="wav v3">周</div>
+                    <div class="wmeta"><b>周天浩</b><span>手表上收到消息，抬手就能回</span></div>
+                  </div>
+                  <div class="wrow">
+                    <div class="wav v2">陆</div>
+                    <div class="wmeta"><b>陆宇</b><span>好友列表和手机端保持同步</span></div>
+                  </div>
+                  <div class="wrow">
+                    <div class="wav">徐</div>
+                    <div class="wmeta"><b>徐文桐</b><span>快捷短语：收到，马上看</span></div>
+                  </div>
                 </div>
               </div>
-              <div class="ginput"><div>发送消息…</div><b>发送</b></div>
             </div>
           </div>
         </div>
@@ -437,7 +432,7 @@ footer a:hover{color:#cfe6ff}
             <div class="feed">
               <div class="feedcard">
                 <div class="feedhead"><div class="ffav">徐</div><div><b>徐文桐</b><small>2026-11-08 12:21 · 来自 栈序工坊</small></div><span class="cat">综合</span></div>
-                <p>群聊终于顺了，建群、拉人、发消息一条线走完，背景也换成了纯白。</p>
+                <p>腕上畅聊终于顺了，手机和手表的好友列表同步，抬手就能回消息。</p>
                 <div class="feedacts"><span class="on">♥ 24 赞</span><span>7 评论</span><span>收藏</span></div>
               </div>
               <div class="feedcard">
@@ -452,7 +447,7 @@ footer a:hover{color:#cfe6ff}
 
       <div class="strip">
         <div class="item rv"><i>PRIVATE</i><b>一对一私信</b><span>从资料页发起，记录随账号走。</span></div>
-        <div class="item rv"><i>GROUP</i><b>小群协作</b><span>最多 30 人，白底气泡，消息留档。</span></div>
+        <div class="item rv"><i>WATCH</i><b>腕上畅聊</b><span>手表端好友同步，扫码登录，抬手即回。</span></div>
         <div class="item rv"><i>COMMUNITY</i><b>公开社区</b><span>发帖点赞评论，关注只看熟人。</span></div>
       </div>
     </div>
@@ -463,7 +458,7 @@ footer a:hover{color:#cfe6ff}
     <div class="wrap">
       <div class="ctacard rv">
         <h2>现在打开恒擎云</h2>
-        <p>用同一个账号，把私信、群聊、社区都开起来。手机和电脑都能进。</p>
+        <p>用同一个账号，把私信、腕上畅聊、社区都开起来。手机、手表和电脑都能进。</p>
         <a class="btn btn-main" href="admin.html" target="_blank" rel="noopener">
           进入恒擎云
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -475,7 +470,7 @@ footer a:hover{color:#cfe6ff}
 
 <footer>
   <div class="wrap footrow">
-    <div>恒擎云 · HENGQING CLOUD　—　私信 · 群聊 · 社区</div>
+    <div>恒擎云 · HENGQING CLOUD　—　私信 · 腕上畅聊 · 社区</div>
     <div><a href="admin.html" target="_blank" rel="noopener">打开恒擎云 ↗</a></div>
   </div>
 </footer>
