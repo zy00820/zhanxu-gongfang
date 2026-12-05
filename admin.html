@@ -394,7 +394,7 @@ option{background:#fff;color:#1f2937}
         <input type="password" id="inpPwd" placeholder="请输入密码">
       </div>
       <div class="login-err" id="loginErr"></div>
-      <button class="btn-login" onclick="doLogin()">登 录</button>
+      <button class="btn-login" id="btnLogin" onclick="doLogin()">登 录</button>
       <div style="text-align:center;margin-top:12px;display:flex;justify-content:center;gap:18px;flex-wrap:wrap">
         <a onclick="showReset()" style="color:rgba(115,184,255,0.7);font-size:12px;cursor:pointer;text-decoration:underline">邮箱重置密码</a>
         <a onclick="showRecover()" style="color:rgba(115,184,255,0.7);font-size:12px;cursor:pointer;text-decoration:underline">安全密钥解锁</a>
@@ -2484,32 +2484,49 @@ async function findUidByEmail(mail){
   return null;
 }
 
+let _loginBusy = false;
 async function doLogin(){
+  if(_loginBusy) return;
   const raw = document.getElementById('inpUser').value.trim();
   const p = document.getElementById('inpPwd').value;
   const err = document.getElementById('loginErr');
   if(!raw || !p){ err.textContent = loginMode === 'mail' ? '请输入邮箱和密码' : '请输入账号和密码'; return; }
-  let u = raw;
-  if(loginMode === 'mail'){
-    if(!isValidEmail(raw)){ err.textContent = '邮箱格式不正确'; return; }
-    await loadRemoteAccounts();
-    const found = await findUidByEmail(raw);
-    if(!found){ err.textContent = '该邮箱未绑定账号，请改用账号登录'; return; }
-    u = found;
-  }
-  await loadRemoteAccounts();
-  let acc = ACCOUNTS[u];
-  if(!acc){ err.textContent = '账号或密码错误'; return; }
-  const h = await sha256(p);
-  if(h !== acc.hash){ logAct('login_fail', u, '密码错误'); err.textContent = '账号或密码错误'; return; }
-  await loadBans();
-  if(isBanned(u)){ err.textContent = '该账号已被封禁，无法登录'; return; }
-  sessionStorage.setItem('zx_user', u);
+  const btn = document.getElementById('btnLogin');
+  const oldTxt = btn ? btn.textContent : '';
+  _loginBusy = true;
+  if(btn){ btn.disabled = true; btn.textContent = '登录中…'; btn.style.opacity = '0.7'; }
   err.textContent = '';
-  try { localStorage.setItem('zx_saved_login', JSON.stringify({ uid: u, ts: Date.now() })); } catch(e){}
-  logAct('login', u, '账号密码登录成功');
-  try { await sbWaitAndBind(u, (ACCOUNTS[u] || {}).email, p); } catch(e){}
-  showApp(u);
+  try {
+    let u = raw;
+    if(loginMode === 'mail'){
+      if(!isValidEmail(raw)){ err.textContent = '邮箱格式不正确'; return; }
+      await loadRemoteAccounts();
+      const found = await findUidByEmail(raw);
+      if(!found){ err.textContent = '该邮箱未绑定账号，请改用账号登录'; return; }
+      u = found;
+    }
+    await loadRemoteAccounts();
+    const acc = ACCOUNTS[u];
+    if(!acc){ err.textContent = '账号或密码错误'; return; }
+    const h = await sha256(p);
+    if(h !== acc.hash){ logAct('login_fail', u, '密码错误'); err.textContent = '账号或密码错误'; return; }
+    await loadBans();
+    if(isBanned(u)){ err.textContent = '该账号已被封禁，无法登录'; return; }
+    sessionStorage.setItem('zx_user', u);
+    err.textContent = '';
+    try { localStorage.setItem('zx_saved_login', JSON.stringify({ uid: u, ts: Date.now() })); } catch(e){}
+    logAct('login', u, '账号密码登录成功');
+    // 绑定 Supabase 会话放到后台，最多等 2.5 秒，不能让登录页一直卡着
+    const bind = sbWaitAndBind(u, (ACCOUNTS[u] || {}).email, p).catch(function(){});
+    await Promise.race([bind, new Promise(function(r){ setTimeout(r, 2500); })]);
+    await showApp(u);
+  } catch(e){
+    err.textContent = '网络异常，请稍后重试';
+    try { logAct('login_fail', raw, '异常：' + ((e && e.message) || e)); } catch(x){}
+  } finally {
+    _loginBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = oldTxt || '登 录'; btn.style.opacity = ''; }
+  }
 }
 async function autoLogin(){
   try {
@@ -5528,7 +5545,9 @@ function renderChangelog(){
       '超管可在用户资料页授予或撤销铭牌，授予结果保存在后端并可撤销',
       '铭牌授予后显示在个人资料页以及用户列表、员工列表的昵称后',
       '超管可在积分商城「添加商品」中自行上架专属铭牌，自定义名称、说明与积分价格',
-      '用户兑换的铭牌会自动显示在用户列表与管理员列表中，带有效期的到期后自动消失'
+      '用户兑换的铭牌会自动显示在用户列表与管理员列表中，带有效期的到期后自动消失',
+      '登录按钮增加即时反馈：点击后立即显示「登录中…」，后端较慢时不再像点不动',
+      '登录等待后端绑定会话的时间限制为 2.5 秒，其余绑定转为后台完成'
     ]},
     { ver: 'v1.3.1', date: '2026-12-06', items: [
       '修正用户列表「开发者」标签误标：授权名单与审核记录不一致，已按审核通过名单清理',
@@ -8700,7 +8719,7 @@ async function sbBoot(){
 // 等后端 SDK 就绪后再绑定会话（避免登录太快、SDK 还没下完导致绑定被跳过）
 async function sbWaitAndBind(uid, email, password){
   const t0 = Date.now();
-  while(!SB.ready && !SB.err && Date.now() - t0 < 15000){
+  while(!SB.ready && !SB.err && Date.now() - t0 < 5000){
     await new Promise(r=>setTimeout(r, 400));
   }
   if(!SB.client){ try { await sbBoot(); } catch(e){} }
