@@ -404,8 +404,8 @@ option{background:#fff;color:#1f2937}
       </div>
       <button class="btn-login" onclick="openQrGenerate()" style="margin-top:12px;background:linear-gradient(135deg,#60a5fa,#a78bfa)">生成二维码登录</button>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
-        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.1 更新</div>
-        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 修正「开发者」标签误标：仅审核通过的开发者显示<br>· 封号入口增加权限校验：仅超管与管理员可操作<br>· 腕抽、腕上畅聊与下载中心已合入</div>
+        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.2 更新</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 积分商城新增四款社区授予铭牌：超级管理员 / 管理员 / 版主 / 开发者<br>· 铭牌由超管授予，不可用积分购买，授予后显示在资料与列表</div>
       </div>
     </div>
 
@@ -623,7 +623,7 @@ option{background:#fff;color:#1f2937}
         <span style="font-size:14px;color:#1f2937">关于恒擎云</span>
         <span style="display:flex;align-items:center;gap:5px">
           <span style="font-size:10px;color:#6b7280">点击3次即可查看更新日志</span>
-          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.1</span>
+          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.2</span>
         </span>
       </div>
       <button onclick="closeSettings();doLogout()" style="width:100%;margin-top:16px;padding:13px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer">退出登录</button>
@@ -631,15 +631,26 @@ option{background:#fff;color:#1f2937}
     </div>
   </div>
 
+  <!-- 授予铭牌选择 -->
+  <div id="plateMask" onclick="if(event.target===this)closePlatePicker()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:220;backdrop-filter:blur(4px)">
+    <div style="position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);background:rgba(15,20,30,0.94);backdrop-filter:blur(24px);border:1px solid rgba(167,139,250,0.3);border-radius:18px;padding:20px 18px">
+      <div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:4px">授予铭牌</div>
+      <div id="plateTargetName" style="font-size:11px;color:#94a3b8;margin-bottom:14px"></div>
+      <div id="plateOptions"></div>
+      <button onclick="closePlatePicker()" style="width:100%;margin-top:12px;padding:11px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#94a3b8;font-size:14px;cursor:pointer">取消</button>
+    </div>
+  </div>
+
   <!-- 个人信息弹窗 -->
   <div id="profileMask" onclick="if(event.target===this)closeProfile()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;backdrop-filter:blur(4px)">
     <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(15,20,30,0.92);backdrop-filter:blur(28px) saturate(180%);border-top:1px solid rgba(115,184,255,0.3);border-radius:20px 20px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom))">
+      <button id="pfPlateBtn" onclick="openPlatePicker()" style="display:none;position:absolute;top:16px;right:150px;padding:7px 12px;border-radius:8px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.32);color:#a78bfa;font-size:12px;cursor:pointer">授予铭牌</button>
       <button id="pfBanBtn" onclick="profileBanAction()" style="display:none;position:absolute;top:16px;right:82px;padding:7px 14px;border-radius:8px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.32);color:#f87171;font-size:12px;cursor:pointer">封号</button>
       <button id="pfDmBtn" onclick="profileDmAction()" style="position:absolute;top:16px;right:16px;padding:7px 14px;border-radius:8px;background:rgba(115,184,255,0.16);border:1px solid rgba(115,184,255,0.35);color:#2563eb;font-size:12px;cursor:pointer">私信</button>
       <div style="text-align:center;margin-bottom:18px">
         <div id="pfAvatar" style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#a78bfa);display:inline-flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#080b12;margin-bottom:10px">张</div>
         <div style="font-size:18px;font-weight:600;color:#111827" id="pfName">张岳</div>
-        <div style="font-size:12px;margin-top:4px"><span id="pfLevel" style="color:#fbbf24">超级管理员</span></div>
+        <div style="font-size:12px;margin-top:4px"><span id="pfLevel" style="color:#fbbf24">超级管理员</span><span id="pfPlate"></span></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
         <div style="background:rgba(255,255,255,0.05);border-radius:10px;padding:12px;text-align:center">
@@ -1471,7 +1482,7 @@ option{background:#fff;color:#1f2937}
             <div style="font-size:11px;color:#6b7280;margin-top:3px">设置 · 连点版本号 3 次进入</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.1</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.2</span>
             <button onclick="closeChangelog()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
           </div>
         </div>
@@ -2303,6 +2314,7 @@ function renderStaff(currentAcc){
             <span style="font-size:11px;padding:2px 7px;border-radius:5px;background:${lvColor};margin-left:4px">${s.level}</span>
             ${banned?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(248,113,113,0.2);color:#f87171;margin-left:4px">已封号</span>':''}
             ${isDevAuth(s.uid)?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(167,139,250,0.2);color:#a78bfa;margin-left:4px">开发者</span>':''}
+            ${plateTag(s.uid)}
           </div>
           <div style="font-size:11px;color:#6b7280;margin-top:2px">账号：${s.uid}</div>
           <div style="font-size:11px;color:#34d399;margin-top:2px">余额：¥${s.balance ?? 0} <span style="color:#fbbf24;margin-left:6px">积分：${getUserStats(s.uid).coin || 0}</span></div>
@@ -3170,6 +3182,7 @@ async function openDevCenter(){
   const me = myUid();
   if(!me){ toastMsg('请先登录'); return; }
   await loadDevAuth();
+  try { await loadPlates(); } catch(e) {}
   _moduleReturnView = currentModuleReturnView();
   _devReturnView = _moduleReturnView;
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
@@ -5509,6 +5522,12 @@ async function renderMyTickets(){
 // ===== 更新日志 =====
 function renderChangelog(){
   const logs = [
+    { ver: 'v1.3.2', date: '2026-12-06', items: [
+      '积分商城「专属铭牌」新增四款：超级管理员、管理员、版主、开发者',
+      '四款铭牌为社区授予制，商城内标注「由社区授予」，不可用积分兑换',
+      '超管可在用户资料页授予或撤销铭牌，授予结果保存在后端并可撤销',
+      '铭牌授予后显示在个人资料页以及用户列表、员工列表的昵称后'
+    ]},
     { ver: 'v1.3.1', date: '2026-12-06', items: [
       '修正用户列表「开发者」标签误标：授权名单与审核记录不一致，已按审核通过名单清理',
       '封号入口增加操作者权限校验，此前普通用户登录也能看到封号按钮，现仅超管与管理员可见',
@@ -5781,6 +5800,7 @@ function renderUsers(kw){
           <span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(115,184,255,0.18);color:#2563eb;margin-left:4px">用户</span>
           ${u.banned?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(248,113,113,0.2);color:#f87171;margin-left:4px">已封号</span>':''}
           ${isDevAuth(u.uid)?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(167,139,250,0.2);color:#a78bfa;margin-left:4px">开发者</span>':''}
+          ${plateTag(u.uid)}
         </div>
         <div style="font-size:11px;color:#6b7280;margin-top:2px">UID：${u.uid}</div>
         <div style="font-size:11px;color:#34d399;margin-top:2px">余额：¥${u.balance} <span style="color:#fbbf24;margin-left:6px">积分：${getUserStats(u.uid).coin || 0}</span></div>
@@ -5866,6 +5886,35 @@ function todayStr(){ return dayStr(new Date()); }
 // ===== 积分商城（商品 shop-records.json，兑换 exchange-records.json） =====
 const GH_SHOP_PATH = 'shop-records.json';
 const GH_EXCH_PATH = 'exchange-records.json';
+// ===== 社区授予铭牌（超级管理员 / 管理员 / 版主 / 开发者）=====
+const GH_PLATE_PATH = 'nameplate-records.json';
+const PLATE_OPTIONS = ['超级管理员', '管理员', '版主', '开发者'];
+let plateCache = [];
+let plateLoaded = false;
+async function loadPlates(force){
+  if(plateLoaded && !force) return plateCache;
+  try {
+    const r = await ghGetRecords(GH_PLATE_PATH);
+    plateCache = r.list || [];
+  } catch(e){ plateCache = []; }
+  if(!Array.isArray(plateCache)) plateCache = [];
+  plateLoaded = true;
+  return plateCache;
+}
+function getPlate(uid){
+  const p = plateCache.find(x => String(x.uid) === String(uid));
+  return p ? String(p.plate || '') : '';
+}
+function plateTag(uid){
+  const p = getPlate(uid);
+  if(!p) return '';
+  const c = p === '超级管理员' ? 'rgba(251,191,36,0.2);color:#fbbf24'
+    : p === '管理员' ? 'rgba(115,184,255,0.2);color:#2563eb'
+    : p === '版主' ? 'rgba(167,139,250,0.2);color:#a78bfa'
+    : 'rgba(52,211,153,0.2);color:#34d399';
+  return '<span style=\'font-size:11px;padding:2px 7px;border-radius:5px;background:' + c + ';margin-left:4px\'>' + p + '</span>';
+}
+
 let shopCache = [];
 let shopLoaded = false;
 let exchCache = [];
@@ -6250,6 +6299,10 @@ async function openProfileFor(uid){
   window._pfUid = uid;
   const dmBtn = document.getElementById('pfDmBtn');
   if(dmBtn) dmBtn.textContent = (uid === sessionStorage.getItem('zx_user')) ? '消息' : '私信';
+  const plateBtn = document.getElementById('pfPlateBtn');
+  if(plateBtn) plateBtn.style.display = currentIsSuper ? 'block' : 'none';
+  const plateEl = document.getElementById('pfPlate');
+  if(plateEl) plateEl.innerHTML = plateTag(uid);
   const banBtn = document.getElementById('pfBanBtn');
   if(banBtn){
     banBtn.style.display = isManageable(uid) ? 'block' : 'none';
@@ -6979,6 +7032,7 @@ async function renderShop(force){
   if(!box) return;
   await loadShop(force);
   await loadExch();
+  await loadPlates();
   const me = myUid();
   const coinEl = document.getElementById('shopCoin');
   if(coinEl && me) coinEl.textContent = getUserStats(me).coin || 0;
@@ -6997,9 +7051,14 @@ async function renderShop(force){
       : 0;
     const icon = it.cat === '头像' ? '◍' : it.cat === '应用' ? '▣' : it.cat === '提现券' ? '¥' : '◆';
     const face = it.faceValue ? ' · 面额 ¥' + Number(it.faceValue).toFixed(2) : '';
-    const action = owned
-      ? '<div style="font-size:11px;color:#34d399;margin-top:5px">已兑换</div>'
-      : '<button onclick="redeemShop(\'' + it.id + '\')" style="margin-top:5px;padding:5px 12px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.34);color:#34d399;border-radius:7px;font-size:11px;cursor:pointer">' + (isVoucher ? '购买' : '兑换') + '</button>';
+    const granted = it.grant && plateCache.some(x => String(x.uid) === String(me) && String(x.plate) === String(it.name));
+    const action = it.grant
+      ? (granted
+        ? '<div style="font-size:11px;color:#a78bfa;margin-top:5px">已授予</div>'
+        : '<div style="font-size:11px;color:#6b7280;margin-top:5px">由社区授予</div>')
+      : (owned
+        ? '<div style="font-size:11px;color:#34d399;margin-top:5px">已兑换</div>'
+        : '<button onclick="redeemShop(\'' + it.id + '\')" style="margin-top:5px;padding:5px 12px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.34);color:#34d399;border-radius:7px;font-size:11px;cursor:pointer">' + (isVoucher ? '购买' : '兑换') + '</button>');
     const countHtml = isVoucher && voucherCount > 0 ? '<div style="font-size:11px;color:#2563eb;margin-top:5px">已购 ' + voucherCount + ' 张</div>' : '';
     return '<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.06)">' +
       '<div style="width:38px;height:38px;border-radius:10px;background:rgba(167,139,250,0.18);display:flex;align-items:center;justify-content:center;font-size:16px;color:#a78bfa">' + icon + '</div>' +
@@ -7008,7 +7067,7 @@ async function renderShop(force){
         '<div style="font-size:11px;color:#6b7280;margin-top:3px">' + String(it.desc||'').replace(/</g,'&lt;') + face + '</div>' +
       '</div>' +
       '<div style="text-align:right;flex-shrink:0">' +
-        '<div style="font-size:13px;color:#fbbf24;font-weight:600">' + (Number(it.price)||0) + ' 积分</div>' +
+        '<div style="font-size:13px;color:' + (it.grant ? '#a78bfa' : '#fbbf24') + ';font-weight:600">' + (it.grant ? '社区授予' : ((Number(it.price)||0) + ' 积分')) + '</div>' +
         action + countHtml +
         (currentIsSuper ? '<div><button onclick="delShopItem(\'' + it.id + '\')" style="margin-top:6px;padding:4px 10px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:7px;font-size:11px;cursor:pointer">下架</button></div>' : '') +
       '</div>' +
@@ -7077,6 +7136,7 @@ async function redeemShop(id){
   await loadExch();
   const it = shopCache.find(x=>x.id === id);
   if(!it){ toastMsg('商品不存在'); return; }
+  if(it.grant){ toastMsg('该铭牌由社区授予，不可用积分兑换'); return; }
   const isVoucher = it.cat === '提现券';
   if(!isVoucher && exchCache.some(x=>String(x.uid)===String(me) && x.id === id)){ toastMsg('你已兑换过该商品'); return; }
   const bal = getUserStats(me).coin || 0;
@@ -7275,6 +7335,48 @@ async function setUserBan(uid, banned){
   logAct(banned ? 'user_ban' : 'user_unban', uid, banned ? '封禁账号' : '解除封禁');
   return true;
 }
+// ===== 授予 / 撤销铭牌 =====
+let plateTargetUid = null;
+async function openPlatePicker(){
+  const uid = window._pfUid;
+  if(!uid) return;
+  if(!currentIsSuper){ toastMsg('仅超级管理员可授予铭牌'); return; }
+  plateTargetUid = uid;
+  await loadPlates();
+  const nameEl = document.getElementById('plateTargetName');
+  if(nameEl) nameEl.textContent = '账号 ' + uid + ' · ' + displayName(uid);
+  const cur = getPlate(uid);
+  const box = document.getElementById('plateOptions');
+  box.innerHTML = PLATE_OPTIONS.map(function(p){
+    const on = p === cur;
+    return '<button onclick="setPlate(\'' + p + '\')" style="width:100%;text-align:left;margin-bottom:8px;padding:12px 14px;border-radius:10px;font-size:14px;cursor:pointer;' +
+      (on ? 'background:rgba(167,139,250,0.24);border:1px solid rgba(167,139,250,0.6);color:#c4b5fd' : 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:#e2e8f0') + '">' + p + (on ? ' · 当前' : '') + '</button>';
+  }).join('') + (cur ? '<button onclick="setPlate(\'\')" style="width:100%;padding:11px;border-radius:10px;font-size:13px;cursor:pointer;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171">撤销铭牌</button>' : '');
+  document.getElementById('plateMask').style.display = 'block';
+}
+function closePlatePicker(){ document.getElementById('plateMask').style.display = 'none'; }
+async function setPlate(plate){
+  if(!currentIsSuper){ toastMsg('仅超级管理员可授予铭牌'); return; }
+  const uid = plateTargetUid;
+  if(!uid) return;
+  try {
+    const list = (await loadPlates(true)).slice();
+    const i = list.findIndex(function(x){ return String(x.uid) === String(uid); });
+    if(!plate){ if(i >= 0) list.splice(i, 1); }
+    else {
+      const rec = { uid: String(uid), plate: plate, by: String(myUid() || ''), time: dmTime(Date.now()), ts: Date.now() };
+      if(i >= 0) list[i] = rec; else list.push(rec);
+    }
+    plateCache = list; plateLoaded = true;
+    await ghWriteRecords(GH_PLATE_PATH, list, 'zx_plates');
+    closePlatePicker();
+    toastMsg(plate ? '已授予「' + plate + '」铭牌' : '已撤销铭牌');
+    const el = document.getElementById('pfPlate');
+    if(el) el.innerHTML = plateTag(uid);
+    if(typeof renderShop === 'function') renderShop();
+  } catch(e){ toastMsg('保存失败：' + (e.message || '网络异常')); }
+}
+
 async function profileBanAction(){
   const uid = window._pfUid || '';
   if(!isManageable(uid)) return;
