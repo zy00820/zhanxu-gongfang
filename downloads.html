@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>腕抽 1.0.0 · 下载</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#111c31; --line:#1e2c45;
+    --fg:#e8eefc; --sub:#8fa3c0; --brand:#3b6ef6; --gold:#fbbf24;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:radial-gradient(1200px 600px at 50% -100px,#172a4a 0%,var(--bg) 55%),var(--bg);
+    color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding:20px 16px 48px;min-height:100vh;
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .hero{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+  .icon{width:64px;height:64px;border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .h1{font-size:20px;font-weight:700;letter-spacing:.3px}
+  .h2{font-size:13px;color:var(--sub);margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+  .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin-bottom:14px}
+  .tag{background:#16233a;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;padding:15px 16px;border-radius:14px;border:0;
+    font-size:16px;font-weight:600;color:#fff;text-decoration:none;
+    background:linear-gradient(135deg,#2563eb,#4f46e5);
+    box-shadow:0 8px 22px rgba(37,99,235,.35);margin-bottom:10px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.alt{background:#16233a;border:1px solid var(--line);box-shadow:none;color:#cfe0ff;font-weight:500;font-size:15px}
+  .hint{font-size:12.5px;color:var(--sub);line-height:1.75;margin-top:6px}
+  .qr{display:flex;align-items:center;gap:14px;margin-top:6px}
+  .qr img{width:120px;height:120px;border-radius:12px;background:#fff;padding:6px}
+  .qr .t{font-size:12.5px;color:var(--sub)}
+  .steps{counter-reset:s;margin:10px 0 0;padding:0;list-style:none}
+  .steps li{counter-increment:s;font-size:13.5px;color:#c2d2ea;padding-left:26px;position:relative;margin:8px 0}
+  .steps li:before{
+    content:counter(s);position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:50%;
+    background:#1c2c47;color:#9db6da;font-size:11px;display:flex;align-items:center;justify-content:center;
+  }
+  .linkbox{word-break:break-all;font-size:11.5px;color:#7f97b8;background:#0d1626;border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:8px}
+  .foot{text-align:center;font-size:11.5px;color:#5f7699;margin-top:22px}
+  .warn{font-size:12.5px;color:#fbbf24;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);border-radius:12px;padding:10px 12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img class="icon" src="downloads/watchlottery-icon-144.png" alt="腕抽图标" />
+    <div>
+      <div class="h1">腕抽 1.0.0</div>
+      <div class="h2">恒擎云 · iQOO Watch GT 适配</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="meta">
+      <span class="tag">rpk 152 KB</span>
+      <span class="tag">144×144 图标</span>
+      <span class="tag">每日 5 次抽奖</span>
+    </div>
+
+    <a class="btn" href="downloads/com.hengqing.watchlottery-1.0.0.rpk" download="com.hengqing.watchlottery-1.0.0.rpk">
+      ⬇ 下载安装包（rpk）
+    </a>
+    <a class="btn alt" href="downloads/com.hengqing.watchlottery-1.0.0.zip" download="com.hengqing.watchlottery-1.0.0.zip">
+      下载压缩包（zip，兼容性更好）
+    </a>
+
+    <div class="hint">
+      首选上面的直链。若手机点击后只是打开了一页乱码、或提示无法打开文件，
+      说明浏览器不认 <code>.rpk</code> 这个扩展名 —— 改用下面的 zip，或长按按钮复制链接后在电脑浏览器里下载。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2" style="margin-bottom:10px;font-size:14px;color:#cfe0ff;font-weight:600">备用镜像</div>
+    <a class="btn alt" href="https://cdn.jsdelivr.net/gh/zy00820/zhanxu-gongfang@main/downloads/com.hengqing.watchlottery-1.0.0.rpk">jsDelivr CDN</a>
+    <a class="btn alt" href="https://ghproxy.net/https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/downloads/com.hengqing.watchlottery-1.0.0.rpk">ghproxy.net</a>
+    <a class="btn alt" href="https://gh-proxy.com/https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/downloads/com.hengqing.watchlottery-1.0.0.rpk">gh-proxy.com</a>
+    <a class="btn alt" href="https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/downloads/com.hengqing.watchlottery-1.0.0.rpk">GitHub 原始地址</a>
+    <div class="linkbox">https://cdn.jsdelivr.net/gh/zy00820/zhanxu-gongfang@main/downloads/com.hengqing.watchlottery-1.0.0.rpk</div>
+  </div>
+
+  <div class="card">
+    <div class="qr">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=https%3A%2F%2Fzy00820.github.io%2Fzhanxu-gongfang%2Fdownloads.html" alt="扫码打开本页" />
+      <div class="t">手机扫码打开本页<br />然后点上面的下载按钮</div>
+    </div>
+    <div class="warn">微信内置浏览器常拦截 .rpk 下载。请点右上角「…」，选择「在浏览器打开」后再下载。</div>
+  </div>
+
+  <div class="card">
+    <div class="h2" style="margin-bottom:6px;font-size:14px;color:#cfe0ff;font-weight:600">装到手表</div>
+    <ol class="steps">
+      <li>把 rpk 传到电脑，或直接在电脑上下载。</li>
+      <li>装好 BlueOS Studio，用「导入已有应用 / 打开本地项目」载入 rpk。</li>
+      <li>连接 iQOO Watch GT，在设备管理里安装并授权。</li>
+    </ol>
+    <div class="hint">若 Studio 提示需要源码重新编译，仓库里 <code>blueos-watch-lottery/</code> 是完整工程，可直接导入打包。</div>
+  </div>
+
+  <div class="foot">
+    SHA-256 e9a418fd31a7420ec59eff81959fde0a23f61453bcc307e3957df5bef13cab3a
+  </div>
+</div>
+</body>
+</html>
