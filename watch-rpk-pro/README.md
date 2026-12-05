@@ -91,6 +91,12 @@ npm run release
 - 手表端后端接口与 `watch.html` 完全一致：`create_watch_pair`、`watch_password_login`、`watch_pair_status`、`watch_profile`、`watch_posts`、`watch_dms`、`watch_send_dm`、`watch_friends`、`watch_friend_request`、`watch_friend_decide`、`watch_set_nickname`、`watch_clear_dms`。
 - 手表端仅与手机端「腕上畅聊」好友体系同步，不与手机端旧私信群聊混用。
 
+## 后端连接状态
+
+- 设置页顶部展示后端连接状态（绿点已连接 / 红点未连接 / 黄点检测中），点击可重新探测。
+- 探测逻辑：已登录调 `watch_profile`，未登录探测公开 `profiles` 表；离线时清空各列表并停止后续拉取。
+- 发消息、加好友、好友审核、改昵称、清除记录等写操作，未连接后端时直接提示「发送失败 / 修改失败 / 操作失败：后端未连接」，**不做本地兜底**（不写入本地伪造记录冒充成功）。
+
 ## 已知限制
 
 - 手表端登录二维码以 **6 位配对码** 形式展示；手机端通过扫码登录入口解析配对码完成授权。
