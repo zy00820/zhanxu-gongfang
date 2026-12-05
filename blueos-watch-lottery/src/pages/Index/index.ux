@@ -1,0 +1,442 @@
+<script>
+import { rpc, store, qrPayload } from '../../common/api.js';
+
+export default {
+  data: {
+    screen: 'login',
+    loginTab: 'qr',
+    active: 0,
+
+    pairCode: '',
+    uid: '',
+    profile: { uid: '', name: '我', level: '用户', balance: 0, coin: 0, exp: 0, days: 0 },
+    profileInitial: '我',
+    connStatus: '连接中',
+
+    qrUrl: '',
+    status: '正在生成手表登录二维码…',
+
+    pwdUid: '',
+    pwdSecret: '',
+    pwdErr: '',
+    pwdBusy: false,
+
+    lotteryPool: [
+      { label: '5 积分', coin: 5 },
+      { label: '10 积分', coin: 10 },
+      { label: '15 积分', coin: 15 },
+      { label: '20 积分', coin: 20 },
+      { label: '30 积分', coin: 30 }
+    ],
+    checkedIn: false,
+    lotteryUsed: 0,
+    lotteryMax: 5,
+    checkinBusy: false,
+    lotteryBusy: false,
+    resultText: '',
+    records: []
+  },
+
+  onInit() {
+    this.pollTimer = null;
+    this.init();
+  },
+
+  onDestroy() {
+    this.stopPoll();
+  },
+
+  async init() {
+    const savedPair = store.get('lq_watch_pair') || '';
+    if (savedPair) {
+      try {
+        const status = await rpc('watch_pair_status', { p_code: savedPair });
+        if (status.status === 'approved') {
+          this.pairCode = savedPair;
+          this.uid = status.uid;
+          await this.loadAll();
+          return;
+        }
+        if (status.status === 'pending') {
+          this.pairCode = savedPair;
+          this.startPoll();
+          return;
+        }
+      } catch (e) {}
+    }
+    await this.createPair();
+  },
+
+  async createPair() {
+    try {
+      const pair = await rpc('create_watch_pair', { p_device: 'iQOO Watch GT' });
+      this.pairCode = pair.code;
+      store.set('lq_watch_pair', pair.code);
+      this.qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=248x248&margin=8&data=' + encodeURIComponent(qrPayload(pair.code));
+      this.status = '请用手机扫码，并在手机上确认授权';
+      this.startPoll();
+    } catch (e) {
+      this.connStatus = '未连接';
+      this.status = '二维码生成失败，请点击刷新';
+    }
+  },
+
+  startPoll() {
+    this.stopPoll();
+    this.pollTimer = setInterval(() => this.pollStatus(), 2000);
+    this.pollStatus();
+  },
+
+  stopPoll() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  },
+
+  async pollStatus() {
+    if (!this.pairCode) return;
+    try {
+      const status = await rpc('watch_pair_status', { p_code: this.pairCode });
+      if (status.status === 'approved') {
+        this.uid = status.uid;
+        store.set('lq_watch_uid', status.uid);
+        this.stopPoll();
+        await this.loadAll();
+      } else if (status.status === 'expired' || status.status === 'rejected') {
+        this.stopPoll();
+        this.status = '二维码已失效，请点击刷新';
+      } else {
+        this.status = '等待手机扫码授权…';
+      }
+    } catch (e) {
+      this.connStatus = '未连接';
+      this.status = '连接中，等待授权…';
+    }
+  },
+
+  switchLogin(e) {
+    this.loginTab = e.target.attrs ? e.target.attrs['data-kind'] : this.loginTab;
+  },
+
+  onPwdUid(e) { this.pwdUid = e.value; },
+  onPwdSecret(e) { this.pwdSecret = e.value; },
+
+  async passwordLogin() {
+    const uid = String(this.pwdUid || '').trim();
+    const secret = String(this.pwdSecret || '');
+    if (!uid || !secret) { this.pwdErr = '请输入账号和密码'; return; }
+    this.pwdErr = '';
+    this.pwdBusy = true;
+    try {
+      const r = await rpc('watch_password_login', { p_uid: uid, p_secret: secret });
+      this.pairCode = r.code;
+      this.uid = r.uid;
+      store.set('lq_watch_pair', r.code);
+      store.set('lq_watch_uid', r.uid);
+      this.stopPoll();
+      await this.loadAll();
+    } catch (e) {
+      this.pwdErr = e.message || '登录失败，请检查账号密码';
+    } finally {
+      this.pwdBusy = false;
+    }
+  },
+
+  async loadAll() {
+    this.connStatus = '连接中';
+    try {
+      const [profile, records] = await Promise.all([
+        rpc('watch_profile', { p_code: this.pairCode }).catch(() => null),
+        rpc('watch_my_records', { p_code: this.pairCode }).catch(() => [])
+      ]);
+      this.profile = profile || { uid: this.uid, name: this.uid, level: '用户', balance: 0, coin: 0, exp: 0, days: 0 };
+      this.profileInitial = (this.profile.name || '我').charAt(0);
+      this.records = records || [];
+      const today = this.todayStr();
+      this.checkedIn = this.records.some(r => r.type === 'checkin' && r.date === today);
+      const todayLottery = this.records.filter(r => r.type === 'lottery' && r.date === today).length;
+      this.lotteryMax = (profile && profile.lottery_max) || 5;
+      this.lotteryUsed = (profile && profile.lottery_used != null) ? profile.lottery_used : todayLottery;
+      this.connStatus = '已连接';
+      this.screen = 'home';
+      this.active = 0;
+    } catch (e) {
+      this.connStatus = '未连接';
+      this.pwdErr = '后端连接失败，请稍后重试';
+    }
+  },
+
+  todayStr() {
+    const d = new Date();
+    const m = d.getMonth() + 1 < 10 ? '0' + (d.getMonth() + 1) : '' + (d.getMonth() + 1);
+    const day = d.getDate() < 10 ? '0' + d.getDate() : '' + d.getDate();
+    return d.getFullYear() + '-' + m + '-' + day;
+  },
+
+  async doCheckin() {
+    if (this.checkinBusy) return;
+    this.checkinBusy = true;
+    this.resultText = '';
+    try {
+      const r = await rpc('watch_checkin', { p_code: this.pairCode });
+      this.checkedIn = true;
+      if (r) {
+        this.profile.coin = r.coin != null ? r.coin : this.profile.coin;
+        this.profile.exp = r.exp != null ? r.exp : this.profile.exp;
+        this.profile.days = r.days != null ? r.days : this.profile.days;
+        this.resultText = r.label || '签到成功';
+        this.records = [{
+          type: 'checkin', label: r.label || '签到成功', coin: r.coin || 0,
+          exp: r.exp || 0, date: this.todayStr(), ts: Date.now()
+        }, ...this.records].slice(0, 10);
+      }
+    } catch (e) {
+      this.resultText = e.message || '签到失败，请稍后再试';
+    } finally {
+      this.checkinBusy = false;
+    }
+  },
+
+  async drawLottery() {
+    if (this.lotteryBusy || this.lotteryUsed >= this.lotteryMax) return;
+    this.lotteryBusy = true;
+    this.resultText = '';
+    try {
+      const r = await rpc('watch_lottery', { p_code: this.pairCode });
+      if (r) {
+        this.lotteryUsed = r.used != null ? r.used : this.lotteryUsed + 1;
+        this.profile.coin = r.coin != null ? (this.profile.coin || 0) + r.coin : this.profile.coin;
+        this.resultText = r.label || '抽奖成功';
+        this.records = [r, ...(this.records || [])].slice(0, 10);
+      }
+    } catch (e) {
+      this.resultText = e.message || '抽奖失败，请稍后再试';
+    } finally {
+      this.lotteryBusy = false;
+    }
+  },
+
+  onSwiperChange(e) {
+    this.active = e.index;
+  },
+
+  goProfile() {
+    this.screen = 'profile';
+  },
+
+  backSettings() {
+    this.screen = 'home';
+    this.active = 1;
+  },
+
+  refreshPair() {
+    store.del('lq_watch_pair');
+    this.pairCode = '';
+    this.createPair();
+  },
+
+  logout() {
+    this.stopPoll();
+    store.del('lq_watch_pair');
+    store.del('lq_watch_uid');
+    this.pairCode = '';
+    this.uid = '';
+    this.screen = 'login';
+    this.loginTab = 'qr';
+    this.pwdUid = '';
+    this.pwdSecret = '';
+    this.pwdErr = '';
+    this.createPair();
+  }
+};
+</script>
+
+<template>
+  <div class="watch-root">
+
+    <!-- ===== 登录 ===== -->
+    <div class="screen" if="{{screen === 'login'}}">
+      <div class="top">
+        <text class="title">腕抽</text>
+        <text class="sub">签到抽奖</text>
+      </div>
+
+      <div class="tabs">
+        <text class="ltab {{loginTab === 'qr' ? 'on' : ''}}" onclick="switchLogin" data-kind="qr">扫码登录</text>
+        <text class="ltab {{loginTab === 'pwd' ? 'on' : ''}}" onclick="switchLogin" data-kind="pwd">账号登录</text>
+      </div>
+
+      <div class="pane" if="{{loginTab === 'qr'}}">
+        <div class="qr-box"><image class="qr-image" src="{{qrUrl}}"></image></div>
+        <text class="code">{{pairCode}}</text>
+        <text class="status">{{status}}</text>
+        <input type="button" class="btn" value="刷新二维码" onclick="refreshPair" />
+      </div>
+
+      <div class="pane" if="{{loginTab === 'pwd'}}">
+        <input class="field" type="text" placeholder="账号" value="{{pwdUid}}" onchange="onPwdUid" />
+        <input class="field" type="password" placeholder="密码" value="{{pwdSecret}}" onchange="onPwdSecret" />
+        <text class="err" if="{{pwdErr}}">{{pwdErr}}</text>
+        <input type="button" class="btn" value="{{pwdBusy ? '登录中…' : '登录'}}" onclick="passwordLogin" />
+      </div>
+    </div>
+
+    <!-- ===== 首页 / 设置（左滑） ===== -->
+    <div class="screen" else-if="{{screen === 'home'}}">
+      <div class="top">
+        <text class="title">{{profile.name || '腕抽'}}</text>
+        <text class="sub">{{connStatus}}</text>
+      </div>
+      <swiper class="deck" index="{{active}}" onchange="onSwiperChange">
+
+        <!-- 签到抽奖 -->
+        <div class="panel">
+          <div class="coin-row">
+            <div class="coin-item"><text class="coin-value">{{profile.coin || 0}}</text><text class="coin-label">积分</text></div>
+            <div class="coin-item"><text class="coin-value">{{profile.exp || 0}}</text><text class="coin-label">经验</text></div>
+            <div class="coin-item"><text class="coin-value">{{profile.days || 0}}</text><text class="coin-label">连续天数</text></div>
+          </div>
+
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <text class="card-title">每日签到</text>
+                <text class="card-sub">连续签到 {{profile.days || 0}} 天</text>
+              </div>
+              <input type="button" class="mini-btn {{checkedIn ? 'done' : ''}}" value="{{checkedIn ? '已签到' : '签到'}}" onclick="doCheckin" />
+            </div>
+          </div>
+
+          <text class="pool-title">每日免费抽奖 {{lotteryMax}} 次 · 已抽 {{lotteryUsed}}/{{lotteryMax}}</text>
+          <div class="pool">
+            <div class="pool-item" for="{{lotteryPool}}" tid="label"><text>{{$item.label}}</text></div>
+          </div>
+
+          <text class="result" if="{{resultText}}">{{resultText}}</text>
+          <input type="button" class="btn primary {{lotteryUsed >= lotteryMax ? 'disabled' : ''}}" value="{{lotteryUsed >= lotteryMax ? '今日次数已用完' : (lotteryBusy ? '抽奖中…' : '立即抽奖 · 剩 ' + (lotteryMax - lotteryUsed) + ' 次')}}" onclick="drawLottery" />
+
+          <div class="hist" if="{{records.length > 0}}">
+            <text class="hist-title">我的抽奖记录</text>
+            <div class="hist-row" for="{{records}}" tid="ts">
+              <text class="hist-label">{{$item.label || '奖励'}}</text>
+              <text class="hist-date">{{$item.date || ''}}</text>
+            </div>
+          </div>
+          <text class="empty" if="{{records.length === 0}}">暂无抽奖记录</text>
+        </div>
+
+        <!-- 设置 -->
+        <div class="panel">
+          <div class="menu-item" onclick="goProfile">
+            <div class="mi-ico"><text>人</text></div>
+            <div class="mi-body"><text class="mi-title">个人信息</text><text class="mi-sub">昵称、等级、余额与积分</text></div>
+            <text class="mi-arrow">›</text>
+          </div>
+          <div class="menu-item" onclick="logout">
+            <div class="mi-ico danger"><text>退</text></div>
+            <div class="mi-body"><text class="mi-title">退出登录</text><text class="mi-sub">清除本机登录状态</text></div>
+            <text class="mi-arrow">›</text>
+          </div>
+          <text class="empty">左滑返回首页</text>
+        </div>
+      </swiper>
+    </div>
+
+    <!-- ===== 个人信息（独立界面） ===== -->
+    <div class="screen" if="{{screen === 'profile'}}">
+      <div class="top">
+        <text class="back" onclick="backSettings">‹ 返回</text>
+        <text class="title">个人信息</text>
+        <text class="sub"></text>
+      </div>
+      <div class="profile">
+        <div class="avatar"><text>{{profileInitial}}</text></div>
+        <text class="p-name">{{profile.name || '我'}}</text>
+        <text class="p-uid">ID：{{profile.uid || uid}}</text>
+        <div class="pills">
+          <text class="pill">{{profile.level || profile.role || '用户'}}</text>
+          <text class="pill">腕抽</text>
+        </div>
+        <div class="me-grid">
+          <div class="me-item"><text class="me-value">¥{{profile.balance || 0}}</text><text class="me-label">余额</text></div>
+          <div class="me-item"><text class="me-value">{{profile.coin || 0}}</text><text class="me-label">积分</text></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</template>
+
+<style>
+.watch-root { width: 390px; height: 450px; background-color: #0f172a; flex-direction: column; }
+.screen { width: 390px; height: 450px; padding: 16px 14px; flex-direction: column; }
+.top { width: 362px; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.title { font-size: 17px; font-weight: 700; color: #f8fafc; }
+.sub { font-size: 12px; color: #94a3b8; }
+.back { font-size: 14px; color: #bfdbfe; }
+
+.tabs { flex-direction: row; background-color: rgba(255,255,255,.06); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+.ltab { flex: 1; text-align: center; font-size: 12.5px; color: #94a3b8; padding: 8px 0; border-radius: 9px; }
+.ltab.on { background-color: rgba(96,165,250,.2); color: #bfdbfe; }
+
+.pane { flex-direction: column; align-items: center; }
+.qr-box { width: 248px; height: 248px; margin: 6px auto 8px; background-color: #ffffff; border-radius: 24px; padding: 12px; align-items: center; justify-content: center; }
+.qr-image { width: 224px; height: 224px; }
+.code { margin-top: 8px; text-align: center; font-size: 18px; letter-spacing: 4px; font-weight: 700; color: #60a5fa; }
+.status { margin-top: 8px; text-align: center; font-size: 12px; color: #94a3b8; lines: 2; }
+.field { width: 362px; background-color: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.25); border-radius: 12px; padding: 11px 13px; font-size: 14px; color: #f8fafc; margin-bottom: 10px; }
+.err { font-size: 12px; color: #f87171; margin: 4px 0 10px; }
+
+.btn { margin: 12px auto 0; border: 1px solid rgba(96,165,250,.35); background-color: rgba(96,165,250,.14); color: #bfdbfe; border-radius: 14px; padding: 10px 18px; font-size: 13px; }
+.btn.primary { width: 362px; text-align: center; background: linear-gradient(135deg,#2563eb,#6366f1); color: #ffffff; border-color: transparent; font-weight: 600; }
+.btn.disabled { opacity: .45; }
+
+.deck { flex: 1; width: 362px; }
+.panel { width: 362px; padding-bottom: 14px; }
+
+.coin-row { flex-direction: row; margin-bottom: 12px; }
+.coin-item { flex: 1; background-color: rgba(255,255,255,.07); border: 1px solid rgba(148,163,184,.18); border-radius: 14px; padding: 10px 6px; align-items: center; margin-right: 8px; }
+.coin-item:last-child { margin-right: 0; }
+.coin-value { font-size: 16px; font-weight: 700; color: #f8fafc; text-align: center; }
+.coin-label { font-size: 10.5px; color: #94a3b8; text-align: center; margin-top: 3px; }
+
+.card { background-color: rgba(255,255,255,.07); border: 1px solid rgba(148,163,184,.2); border-radius: 16px; padding: 13px; margin-bottom: 12px; }
+.card-row { flex-direction: row; justify-content: space-between; align-items: center; }
+.card-title { font-size: 14px; font-weight: 600; color: #f8fafc; }
+.card-sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+.mini-btn { border: 1px solid rgba(96,165,250,.35); background-color: rgba(96,165,250,.14); color: #bfdbfe; border-radius: 10px; padding: 8px 14px; font-size: 12.5px; }
+.mini-btn.done { background-color: rgba(255,255,255,.06); color: #94a3b8; border-color: rgba(148,163,184,.2); }
+
+.pool-title { font-size: 12px; color: #94a3b8; margin: 2px 0 10px; }
+.pool { flex-direction: row; flex-wrap: wrap; }
+.pool-item { width: 112px; background-color: rgba(255,255,255,.05); border: 1px solid rgba(148,163,184,.16); border-radius: 12px; padding: 12px 6px; text-align: center; font-size: 12.5px; color: #dbeafe; margin: 0 8px 10px 0; }
+
+.result { margin: 10px 0; text-align: center; font-size: 13px; color: #fbbf24; }
+.empty { text-align: center; color: #94a3b8; font-size: 12px; padding: 20px 10px; lines: 2; }
+
+.hist { margin-top: 12px; }
+.hist-title { font-size: 13px; color: #e2edfc; margin-bottom: 8px; }
+.hist-row { flex-direction: row; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.hist-label { font-size: 12px; color: #dbeafe; }
+.hist-date { font-size: 11px; color: #94a3b8; }
+
+.menu-item { flex-direction: row; align-items: center; background-color: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.16); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.mi-ico { width: 38px; height: 38px; border-radius: 13px; background-color: rgba(96,165,250,.18); align-items: center; justify-content: center; font-size: 15px; color: #bfdbfe; margin-right: 12px; }
+.mi-ico.danger { background-color: rgba(248,113,113,.16); color: #fca5a5; }
+.mi-body { flex: 1; }
+.mi-title { font-size: 14px; font-weight: 600; color: #f8fafc; }
+.mi-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+.mi-arrow { font-size: 18px; color: #64748b; }
+
+.profile { flex-direction: column; align-items: center; padding-top: 18px; }
+.avatar { width: 62px; height: 62px; border-radius: 22px; background-color: rgba(96,165,250,.2); align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: #bfdbfe; margin-bottom: 12px; }
+.p-name { font-size: 18px; font-weight: 700; color: #f8fafc; }
+.p-uid { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.pills { flex-direction: row; margin: 12px 0; }
+.pill { font-size: 11px; padding: 5px 10px; border-radius: 10px; background-color: rgba(255,255,255,.12); color: #cbd5e1; margin-right: 8px; }
+.me-grid { flex-direction: row; width: 362px; }
+.me-item { width: 171px; background-color: rgba(255,255,255,.08); border: 1px solid rgba(148,163,184,.2); border-radius: 16px; padding: 12px; text-align: center; margin-right: 10px; }
+.me-value { font-size: 16px; font-weight: 700; color: #f8fafc; }
+.me-label { font-size: 11px; color: #94a3b8; }
+</style>

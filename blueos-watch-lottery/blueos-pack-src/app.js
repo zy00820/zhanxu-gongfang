@@ -1,0 +1,1 @@
+let t={"@info":{styleObjectId:1200002}};const r=t,e={onCreate(){console.log("[腕抽] app onCreate")},onDestroy(){console.log("[腕抽] app onDestroy")},onError(p){console.error("[腕抽] app onError",p)}};$app_define$("@app-component/app",[],function(p,a,o){o.exports=e.default||e;o.exports.style=r});$app_bootstrap$("@app-application/app");

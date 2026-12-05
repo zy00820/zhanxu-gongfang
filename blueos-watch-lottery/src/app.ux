@@ -1,0 +1,15 @@
+<script>
+export default {
+  onCreate() {
+    console.log('腕抽启动');
+  }
+};
+</script>
+
+<template>
+  <div class="app-root"></div>
+</template>
+
+<style>
+.app-root { width: 390px; height: 450px; background-color: #0f172a; }
+</style>

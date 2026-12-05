@@ -1,0 +1,19 @@
+{
+  "package": "com.hengqing.watchlottery",
+  "name": "腕抽",
+  "icon": "src/assets/images/icon.png",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "features": [
+    { "name": "blueos.network.fetch" },
+    { "name": "blueos.storage.storage" }
+  ],
+  "config": { "designWidth": 390 },
+  "router": {
+    "entry": "Index",
+    "pages": { "Index": { "component": "index" } }
+  },
+  "deviceTypeList": ["watch-square", "watch"],
+  "display": { "backgroundColor": "#0f172a" },
+  "appCategory": ["utility"]
+}
