@@ -117,6 +117,7 @@
             <text class="detail-title">好友审核</text>
           </div>
           <div class="empty" if="{{pending.length === 0}}"><text>暂无待审核申请</text></div>
+          <text class="err" if="{{reviewErr}}">{{reviewErr}}</text>
           <div class="card" for="{{pending}}">
             <div class="row">
               <div class="avatar-sm"><text>{{$item.avatar}}</text></div>
@@ -157,6 +158,13 @@
           <div class="detail-head">
             <text class="back" onclick="backMeHome">‹ 返回</text>
             <text class="detail-title">设置</text>
+          </div>
+          <div class="card row conn-card" onclick="checkConn">
+            <div class="row-body">
+              <text class="peer-name">后端连接状态</text>
+              <text class="peer-text">{{connMsg}}</text>
+            </div>
+            <text class="conn-dot {{connState === 'online' ? 'dot-on' : connState === 'offline' ? 'dot-off' : 'dot-check'}}"></text>
           </div>
           <text class="section-title">手表昵称</text>
           <input class="field" type="text" placeholder="2-20 个字" value="{{watchNick}}" onchange="onWatchNick" />
@@ -254,6 +262,10 @@ export default {
     meBalance: '0.00',
     meCoin: '0',
     meAvatar: '我',
+
+    connState: 'unknown',
+    connMsg: '未检测',
+    reviewErr: '',
 
     pollTimer: null
   },
@@ -366,8 +378,40 @@ export default {
     })
   },
 
+  // ---------- 后端连接状态 ----------
+  async checkConn() {
+    this.connState = 'checking'
+    this.connMsg = '检测中…'
+    try {
+      if (this.pair) {
+        const p = await rpc('watch_profile', { p_code: this.pair })
+        this.profile = p
+      } else {
+        await restGet('profiles?select=uid&limit=1')
+      }
+      this.connState = 'online'
+      this.connMsg = '已连接后端'
+      return true
+    } catch (e) {
+      this.connState = 'offline'
+      this.connMsg = '未连接：' + ((e && e.message) || '网络或服务异常')
+      return false
+    }
+  },
+
   // ---------- 数据加载 ----------
   async loadAll() {
+    const online = await this.checkConn()
+    if (!online) {
+      this.posts = []
+      this.dms = []
+      this.friends = []
+      this.pending = []
+      this.recent = []
+      this.contacts = {}
+      this.renderMe()
+      return
+    }
     const [profile, posts, dms, friendsPack, contacts] = await Promise.all([
       rpc('watch_profile', { p_code: this.pair }).catch(() => null),
       rpc('watch_posts', { p_code: this.pair }).catch(() => []),
@@ -485,13 +529,18 @@ export default {
     if (!this.isFriend(uid)) return
     const text = String(this.dmInput || '').trim()
     if (!text) return
+    const online = await this.checkConn()
+    if (!online) {
+      this.detailMsgs.push({ text: '发送失败：后端未连接', mine: false, ts: '' })
+      return
+    }
     try {
       await rpc('watch_send_dm', { p_code: this.pair, p_to: uid, p_text: text })
       this.dms.push({ from_uid: this.uid, to_uid: uid, text, created_at: new Date().toISOString() })
       this.dmInput = ''
       this.renderDetail()
     } catch (e) {
-      this.detailMsgs.push({ text: '发送失败：' + (e.message || ''), mine: false, ts: '' })
+      this.detailMsgs.push({ text: '发送失败：' + ((e && e.message) || '网络异常'), mine: false, ts: '' })
     }
   },
 
@@ -508,6 +557,13 @@ export default {
     if (!target) { this.friendErr = '请输入账号或手表ID'; this.friendErrOk = false; return }
     this.friendErr = ''
     this.friendBusy = true
+    const online = await this.checkConn()
+    if (!online) {
+      this.friendErrOk = false
+      this.friendErr = '发送失败：后端未连接'
+      this.friendBusy = false
+      return
+    }
     try {
       const r = await rpc('watch_friend_request', { p_code: this.pair, p_friend: target })
       this.friendErrOk = true
@@ -516,7 +572,7 @@ export default {
       this.backToList()
     } catch (e) {
       this.friendErrOk = false
-      this.friendErr = e.message || '发送失败'
+      this.friendErr = '发送失败：' + ((e && e.message) || '网络异常')
     } finally {
       this.friendBusy = false
     }
@@ -527,11 +583,17 @@ export default {
   async decideFriend(e) {
     const uid = e.data.uid
     const approve = e.data.approve === 'true'
+    this.reviewErr = ''
+    const online = await this.checkConn()
+    if (!online) {
+      this.reviewErr = '操作失败：后端未连接'
+      return
+    }
     try {
       await rpc('watch_friend_decide', { p_code: this.pair, p_request_uid: uid, p_approve: approve })
       await this.loadAll()
     } catch (err) {
-      this.pending.push({ uid, name: '系统', watchId: '-', avatar: '!', err: err.message })
+      this.reviewErr = '操作失败：' + ((err && err.message) || '网络异常')
     }
   },
 
@@ -554,6 +616,7 @@ export default {
     this.watchNick = (this.profile && this.profile.name) || this.meName || ''
     this.nickErr = ''
     this.loadQuick()
+    this.checkConn()
   },
 
   onWatchNick(e) { this.watchNick = e.value },
@@ -566,6 +629,12 @@ export default {
       return
     }
     this.nickErr = ''
+    const online = await this.checkConn()
+    if (!online) {
+      this.nickErrOk = false
+      this.nickErr = '修改失败：后端未连接'
+      return
+    }
     try {
       const r = await rpc('watch_set_nickname', { p_code: this.pair, p_name: name })
       if (this.profile) this.profile.name = r.name || name
@@ -575,7 +644,7 @@ export default {
       this.nickErr = '昵称已保存'
     } catch (e) {
       this.nickErrOk = false
-      this.nickErr = e.message || '保存失败'
+      this.nickErr = '修改失败：' + ((e && e.message) || '网络异常')
     }
   },
 
@@ -609,9 +678,22 @@ export default {
   },
 
   async clearAllDm() {
-    try { await rpc('watch_clear_dms', { p_code: this.pair }) } catch (e) {}
-    this.dms = []
-    this.buildRecent()
+    const online = await this.checkConn()
+    if (!online) {
+      this.nickErrOk = false
+      this.nickErr = '操作失败：后端未连接'
+      return
+    }
+    try {
+      await rpc('watch_clear_dms', { p_code: this.pair })
+      this.dms = []
+      this.buildRecent()
+      this.nickErrOk = true
+      this.nickErr = '已清除全部聊天记录'
+    } catch (e) {
+      this.nickErrOk = false
+      this.nickErr = '操作失败：' + ((e && e.message) || '网络异常')
+    }
   },
 
   async doLogout() {
@@ -841,4 +923,13 @@ export default {
 }
 .tab { flex: 1; text-align: center; font-size: 12px; color: #94a3b8; }
 .tab-on { color: #3b82f6; font-weight: 600; }
+
+// 后端连接状态
+.conn-card { justify-content: space-between; }
+.conn-dot {
+  width: 12px; height: 12px; border-radius: 6px; margin-left: 10px;
+}
+.dot-on { background-color: #34d399; }
+.dot-off { background-color: #fca5a5; }
+.dot-check { background-color: #fbbf24; }
 </style>
