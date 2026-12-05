@@ -39,7 +39,7 @@ st('qr-image', { width: '184px', height: '184px' });
 st('code', { marginTop: '4px', textAlign: 'center', fontSize: '15px', letterSpacing: '3px', fontWeight: 700, color: '#60a5fa' });
 st('status', { marginTop: '3px', textAlign: 'center', fontSize: '10.5px', color: '#94a3b8', lines: 1 });
 
-st('field', Object.assign({ width: '100%', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '12px', fontSize: '13px', color: '#f8fafc' }, pad('10px', '12px', '10px', '12px'), mar('0px', '0px', '8px', '0px')));
+st('field', Object.assign({ width: '100%', height: '50px', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: '15px', fontSize: '17px', color: '#f8fafc', placeholderColor: '#94a3b8' }, pad('0px', '14px', '0px', '14px'), mar('0px', '0px', '8px', '0px')));
 st('err', Object.assign({ fontSize: '11px', color: '#f87171' }, mar('2px', '0px', '6px', '0px')));
 st('btn', Object.assign({ backgroundColor: 'rgba(96,165,250,0.16)', color: '#bfdbfe', borderRadius: '14px', fontSize: '13px', textAlign: 'center' }, pad('9px', '18px', '9px', '18px'), mar('8px', '0px', '0px', '0px')));
 st('btn-primary', Object.assign({ width: '100%', backgroundColor: '#3b6ef6', color: '#ffffff', borderRadius: '14px', fontSize: '13.5px', fontWeight: 600, textAlign: 'center' }, pad('11px', '0px', '11px', '0px'), mar('8px', '0px', '0px', '0px')));
@@ -88,8 +88,54 @@ st('me-item-last', Object.assign({ flexGrow: 1, backgroundColor: 'rgba(255,255,2
 st('me-value', { fontSize: '16px', fontWeight: 700, color: '#f8fafc', textAlign: 'center' });
 st('me-label', { fontSize: '10px', color: '#94a3b8', textAlign: 'center', marginTop: '2px' });
 
+
+// 颜色统一走编译期变量（官方做法：颜色只出现在 inlineStyle 的 $ 键，css 类里不带颜色）
+const COLOR_MAP = {
+  '#0f172a': 'C.bg',
+  '#f8fafc': 'C.fg',
+  '#e2edfc': 'C.fg',
+  '#dbeafe': 'C.fg',
+  '#cbd5e1': 'C.sub',
+  '#94a3b8': 'C.sub',
+  '#64748b': 'C.sub',
+  '#bfdbfe': 'C.primary',
+  '#93c5fd': 'C.primary',
+  '#60a5fa': 'C.primary',
+  '#3b6ef6': 'C.primary',
+  '#fbbf24': 'C.primary',
+  '#f87171': 'C.danger',
+  '#fca5a5': 'C.danger',
+  '#ffffff': 'C.onPrimary'
+};
+function colorToken(v) {
+  const s = String(v).toLowerCase().replace(/\s+/g, '');
+  if (COLOR_MAP[s]) return COLOR_MAP[s];
+  if (s.indexOf('rgba(255,255,255') === 0) return 'C.card';
+  if (s.indexOf('rgba(96,165,250') === 0) return 'C.card2';
+  if (s.indexOf('rgba(248,113,113') === 0) return 'C.danger';
+  if (s.indexOf('rgba(148,163,184') === 0) return 'C.sub';
+  return 'C.card';
+}
+const COLOR_KEYS = { backgroundColor: '$backgroundColor', color: '$color', placeholderColor: '$placeholderColor' };
+function toInline(style) {
+  const out = {};
+  Object.keys(style).forEach(function (k) {
+    if (COLOR_KEYS[k]) out[COLOR_KEYS[k]] = colorToken(style[k]);
+    else out[k] = style[k];
+  });
+  return out;
+}
+function toCss(style) {
+  const out = {};
+  Object.keys(style).forEach(function (k) {
+    if (!COLOR_KEYS[k]) out[k] = style[k];
+  });
+  return out;
+}
+
 function node(type, cls, children, extra) {
-  const n = { type, class: cls, style: Object.assign({}, S[cls] || {}), inlineStyle: Object.assign({}, S[cls] || {}) };
+  const base = S[cls] || {};
+  const n = { type, class: cls, style: toCss(base), inlineStyle: toInline(base) };
   if (children) n.children = children;
   if (extra) Object.assign(n, extra);
   if (n.$shown !== undefined || n.$repeat !== undefined) n.bind = 2;
@@ -210,7 +256,7 @@ const root = {
 
 const css = {};
 const S_DOT = {};
-Object.keys(S).forEach(function (k) { S_DOT['.' + k] = S[k]; });
+Object.keys(S).forEach(function (k) { S_DOT['.' + k] = toCss(S[k]); });
 css[String(STYLE_ID)] = S_DOT;
 
 fs.mkdirSync(OUT, { recursive: true });
