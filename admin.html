@@ -404,8 +404,8 @@ option{background:#fff;color:#1f2937}
       </div>
       <button class="btn-login" onclick="openQrGenerate()" style="margin-top:12px;background:linear-gradient(135deg,#60a5fa,#a78bfa)">生成二维码登录</button>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
-        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.2.5 更新</div>
-        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 登录入口生成二维码，左侧抽屉「扫码登录」可扫描授权登录<br>· 原有账号密码、邮箱、安全密钥登录方式保留</div>
+        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.0 更新</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 腕抽手表端上线：每日 5 次免费抽奖，金币即积分<br>· 腕上畅聊登录页重做，二维码可直接扫码登录<br>· 下载中心上线：多镜像 + zip 备选 + 源码包</div>
       </div>
     </div>
 
@@ -623,7 +623,7 @@ option{background:#fff;color:#1f2937}
         <span style="font-size:14px;color:#1f2937">关于恒擎云</span>
         <span style="display:flex;align-items:center;gap:5px">
           <span style="font-size:10px;color:#6b7280">点击3次即可查看更新日志</span>
-          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.2.5</span>
+          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.0</span>
         </span>
       </div>
       <button onclick="closeSettings();doLogout()" style="width:100%;margin-top:16px;padding:13px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer">退出登录</button>
@@ -1471,7 +1471,7 @@ option{background:#fff;color:#1f2937}
             <div style="font-size:11px;color:#6b7280;margin-top:3px">设置 · 连点版本号 3 次进入</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.2.5</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.0</span>
             <button onclick="closeChangelog()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
           </div>
         </div>
@@ -5509,6 +5509,13 @@ async function renderMyTickets(){
 // ===== 更新日志 =====
 function renderChangelog(){
   const logs = [
+    { ver: 'v1.3.0', date: '2026-12-06', items: [
+      '腕上畅聊登录页重做：账号登录恢复可切换，二维码改为真实可扫，扫码流程收敛为「生成配对码 + 轮询状态」',
+      '腕抽手表端上线：扫码配对与账号密码双登录，每日 5 次免费抽奖，奖池为积分，金币等同积分',
+      '腕抽 1.0.1 修复登录输入框点不到：输入框补固定高度与占位色，整站配色改用系统主题变量',
+      '新增下载中心：同域直链 + jsDelivr / gh-proxy 多镜像 + zip 备用，规避 rpk 被客户端拦截',
+      '手表端安装包与源码包上架下载页，源码包含完整构建脚本可自行出包'
+    ]},
     { ver: 'v1.2.5', date: '2026-11-29', items: [
       '登录入口与侧边抽屉新增扫码登录整页，可调起相机识别二维码',
       '支持相册图片二维码识别，保留账号密码、邮箱与安全密钥登录',
