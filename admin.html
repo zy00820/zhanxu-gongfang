@@ -405,7 +405,7 @@ option{background:#fff;color:#1f2937}
       <button class="btn-login" onclick="openQrGenerate()" style="margin-top:12px;background:linear-gradient(135deg,#60a5fa,#a78bfa)">生成二维码登录</button>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
         <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.2 更新</div>
-        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 积分商城新增四款社区授予铭牌：超级管理员 / 管理员 / 版主 / 开发者<br>· 铭牌由超管授予，不可用积分购买，授予后显示在资料与列表</div>
+        <div style="font-size:11px;color:#6b7280;line-height:1.7">· 四款社区授予铭牌：超级管理员 / 管理员 / 版主 / 开发者<br>· 超管可自行上架铭牌，用户兑换后显示在用户与管理员列表<br>· 带有效期的铭牌到期自动消失</div>
       </div>
     </div>
 
@@ -2314,7 +2314,7 @@ function renderStaff(currentAcc){
             <span style="font-size:11px;padding:2px 7px;border-radius:5px;background:${lvColor};margin-left:4px">${s.level}</span>
             ${banned?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(248,113,113,0.2);color:#f87171;margin-left:4px">已封号</span>':''}
             ${isDevAuth(s.uid)?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(167,139,250,0.2);color:#a78bfa;margin-left:4px">开发者</span>':''}
-            ${plateTag(s.uid)}
+            ${plateTags(s.uid)}
           </div>
           <div style="font-size:11px;color:#6b7280;margin-top:2px">账号：${s.uid}</div>
           <div style="font-size:11px;color:#34d399;margin-top:2px">余额：¥${s.balance ?? 0} <span style="color:#fbbf24;margin-left:6px">积分：${getUserStats(s.uid).coin || 0}</span></div>
@@ -5526,7 +5526,9 @@ function renderChangelog(){
       '积分商城「专属铭牌」新增四款：超级管理员、管理员、版主、开发者',
       '四款铭牌为社区授予制，商城内标注「由社区授予」，不可用积分兑换',
       '超管可在用户资料页授予或撤销铭牌，授予结果保存在后端并可撤销',
-      '铭牌授予后显示在个人资料页以及用户列表、员工列表的昵称后'
+      '铭牌授予后显示在个人资料页以及用户列表、员工列表的昵称后',
+      '超管可在积分商城「添加商品」中自行上架专属铭牌，自定义名称、说明与积分价格',
+      '用户兑换的铭牌会自动显示在用户列表与管理员列表中，带有效期的到期后自动消失'
     ]},
     { ver: 'v1.3.1', date: '2026-12-06', items: [
       '修正用户列表「开发者」标签误标：授权名单与审核记录不一致，已按审核通过名单清理',
@@ -5800,7 +5802,7 @@ function renderUsers(kw){
           <span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(115,184,255,0.18);color:#2563eb;margin-left:4px">用户</span>
           ${u.banned?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(248,113,113,0.2);color:#f87171;margin-left:4px">已封号</span>':''}
           ${isDevAuth(u.uid)?'<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(167,139,250,0.2);color:#a78bfa;margin-left:4px">开发者</span>':''}
-          ${plateTag(u.uid)}
+          ${plateTags(u.uid)}
         </div>
         <div style="font-size:11px;color:#6b7280;margin-top:2px">UID：${u.uid}</div>
         <div style="font-size:11px;color:#34d399;margin-top:2px">余额：¥${u.balance} <span style="color:#fbbf24;margin-left:6px">积分：${getUserStats(u.uid).coin || 0}</span></div>
@@ -5904,6 +5906,45 @@ async function loadPlates(force){
 function getPlate(uid){
   const p = plateCache.find(x => String(x.uid) === String(uid));
   return p ? String(p.plate || '') : '';
+}
+function plateExpireDays(it){
+  const m = String((it && it.desc) || '').match(/有效期\s*(\d+)\s*天/);
+  return m ? Number(m[1]) : 0;
+}
+function isExchExpired(rec){
+  const list = (typeof shopCache !== 'undefined' && shopCache) ? shopCache : [];
+  const it = list.find(x => String(x.id) === String(rec.id));
+  const d = plateExpireDays(it);
+  if(!d) return false;
+  const t = Number(rec.ts) || 0;
+  return t > 0 && (Date.now() - t > d * 86400000);
+}
+function getExchPlates(uid){
+  const list = (typeof exchCache !== 'undefined' && exchCache) ? exchCache : [];
+  return list
+    .filter(x => String(x.uid) === String(uid) && x.cat === '专属铭牌' && !isExchExpired(x))
+    .map(x => String(x.name || ''))
+    .filter(Boolean);
+}
+function plateColor(name, kind){
+  if(name === '超级管理员') return 'rgba(251,191,36,0.2);color:#fbbf24';
+  if(name === '管理员') return 'rgba(115,184,255,0.2);color:#2563eb';
+  if(name === '版主') return 'rgba(167,139,250,0.2);color:#a78bfa';
+  if(name === '开发者') return 'rgba(52,211,153,0.2);color:#34d399';
+  if(kind === 'buy') return 'rgba(244,114,182,0.2);color:#f472b6';
+  return 'rgba(148,163,184,0.2);color:#94a3b8';
+}
+function plateTags(uid){
+  const list = [];
+  const g = getPlate(uid);
+  if(g) list.push({ name: g, kind: 'grant' });
+  getExchPlates(uid).forEach(function(n){
+    if(!list.some(x => x.name === n)) list.push({ name: n, kind: 'buy' });
+  });
+  return list.map(function(x){
+    return '<span style="font-size:11px;padding:2px 7px;border-radius:5px;background:' + plateColor(x.name, x.kind) +
+      ';margin-left:4px">' + String(x.name).replace(/</g, '&lt;') + '</span>';
+  }).join('');
 }
 function plateTag(uid){
   const p = getPlate(uid);
@@ -6302,7 +6343,7 @@ async function openProfileFor(uid){
   const plateBtn = document.getElementById('pfPlateBtn');
   if(plateBtn) plateBtn.style.display = currentIsSuper ? 'block' : 'none';
   const plateEl = document.getElementById('pfPlate');
-  if(plateEl) plateEl.innerHTML = plateTag(uid);
+  if(plateEl) plateEl.innerHTML = plateTags(uid);
   const banBtn = document.getElementById('pfBanBtn');
   if(banBtn){
     banBtn.style.display = isManageable(uid) ? 'block' : 'none';
@@ -7372,7 +7413,7 @@ async function setPlate(plate){
     closePlatePicker();
     toastMsg(plate ? '已授予「' + plate + '」铭牌' : '已撤销铭牌');
     const el = document.getElementById('pfPlate');
-    if(el) el.innerHTML = plateTag(uid);
+    if(el) el.innerHTML = plateTags(uid);
     if(typeof renderShop === 'function') renderShop();
   } catch(e){ toastMsg('保存失败：' + (e.message || '网络异常')); }
 }
@@ -9318,7 +9359,9 @@ const BOOT_TASKS = [
   ['公告', () => loadNotices(true)],
   ['关注关系', () => loadSocial(true)],
   ['开发者作品', () => loadDevItems(true)],
-  ['工单记录', () => loadTickets(true)]
+  ['工单记录', () => loadTickets(true)],
+  ['商城与兑换', () => Promise.all([loadShop(true), loadExch(true)])],
+  ['身份铭牌', () => loadPlates(true)]
 ];
 
 function bootSet(pct, label, note){
