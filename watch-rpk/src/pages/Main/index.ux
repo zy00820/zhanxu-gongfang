@@ -2,27 +2,30 @@
   <div class="page">
     <!-- ============ 登录 ============ -->
     <div class="screen" if="{{screen === 'login'}}">
-      <div class="login-head">
-        <text class="login-title">腕上畅聊</text>
-        <text class="login-sub">iQOO Watch GT 精简版</text>
-      </div>
-
-      <div class="login-tabs">
-        <text class="ltab {{loginTab === 'qr' ? 'on' : ''}}" onclick="switchLogin" data-kind="qr">扫码配对</text>
-        <text class="ltab {{loginTab === 'pwd' ? 'on' : ''}}" onclick="switchLogin" data-kind="pwd">账号登录</text>
-      </div>
-
-      <div class="login-pane" if="{{loginTab === 'qr'}}">
-        <div class="qr-card">
-          <text class="qr-label">配对码</text>
-          <text class="qr-code">{{pairCode}}</text>
-          <text class="qr-hint">请用手机端「扫码登录」扫描配对</text>
+      <div class="brand">
+        <div class="brand-ico"><text class="brand-ico-t">聊</text></div>
+        <div class="brand-txt">
+          <text class="login-title">腕上畅聊</text>
+          <text class="login-sub">iQOO Watch GT</text>
         </div>
-        <text class="login-status">{{loginStatus}}</text>
-        <input class="ghost-btn" type="button" value="刷新配对码" onclick="createPair" />
       </div>
 
-      <div class="login-pane" if="{{loginTab === 'pwd'}}">
+      <div class="seg">
+        <text class="seg-item {{loginTab === 'qr' ? 'seg-on' : ''}}" onclick="switchQr">扫码登录</text>
+        <text class="seg-item {{loginTab === 'pwd' ? 'seg-on' : ''}}" onclick="switchPwd">账号登录</text>
+      </div>
+
+      <div class="pane" if="{{loginTab === 'qr'}}">
+        <div class="qr-box">
+          <image class="qr-img" if="{{qrUrl}}" src="{{qrUrl}}"></image>
+          <text class="qr-empty" if="{{!qrUrl}}">二维码生成中…</text>
+        </div>
+        <text class="qr-code">{{pairCode}}</text>
+        <text class="status">{{loginStatus}}</text>
+        <input class="ghost-btn" type="button" value="刷新二维码" onclick="createPair" />
+      </div>
+
+      <div class="pane" if="{{loginTab === 'pwd'}}">
         <input class="field" type="text" placeholder="账号" value="{{pwdUid}}" onchange="onPwdUid" />
         <input class="field" type="password" placeholder="密码" value="{{pwdSecret}}" onchange="onPwdSecret" />
         <text class="err" if="{{pwdErr}}">{{pwdErr}}</text>
@@ -201,6 +204,10 @@ import { rpc, restGet, store } from '../../common/api'
 
 const DEFAULT_QUICK = ['你好，在吗？', '收到', '好的', '谢谢', '马上就来']
 
+// 二维码：直接把配对码拼进手机端扫码页地址，交给二维码服务出图
+const SITE_BASE = 'https://zy00820.github.io/zhanxu-gongfang/'
+const QR_API = 'https://api.qrserver.com/v1/create-qr-code/?size=152x152&margin=0&data='
+
 function firstChar(s) {
   const t = String(s == null ? '' : s)
   return t.charAt(0) || '友'
@@ -237,6 +244,7 @@ export default {
     chatPeer: null,
 
     pairCode: '',
+    qrUrl: '',
     loginStatus: '',
     pwdUid: '',
     pwdSecret: '',
@@ -307,21 +315,30 @@ export default {
   showLogin() {
     this.screen = 'login'
     this.loginTab = 'qr'
+    this.qrUrl = ''
+    this.pairCode = ''
+    this.loginStatus = ''
+    this.pwdErr = ''
   },
 
-  switchLogin(e) {
-    this.loginTab = e.data.kind
-  },
+  switchQr() { this.loginTab = 'qr' },
+  switchPwd() { this.loginTab = 'pwd' },
 
   async createPair() {
+    this.stopPoll()
+    this.pair = ''
+    this.pairCode = ''
+    this.qrUrl = ''
+    this.loginStatus = '正在生成二维码…'
     try {
       const r = await rpc('create_watch_pair', { p_device: 'iQOO Watch GT' })
       this.pair = r.code
       this.pairCode = r.code
-      this.loginStatus = '请用手机扫码，并在手机上确认授权'
+      this.qrUrl = QR_API + encodeURIComponent(SITE_BASE + 'admin.html?watch_pair=' + r.code)
+      this.loginStatus = '用手机「扫一扫」后点确认'
       this.startPoll()
     } catch (e) {
-      this.loginStatus = '配对码生成失败，请点击刷新'
+      this.loginStatus = '生成失败，点下方刷新'
     }
   },
 
@@ -332,16 +349,15 @@ export default {
     const uid = String(this.pwdUid || '').trim()
     const secret = String(this.pwdSecret || '')
     if (!uid || !secret) { this.pwdErr = '请输入账号和密码'; return }
+    if (this.pwdBusy) return
     this.pwdErr = ''
     this.pwdBusy = true
     try {
       const r = await rpc('watch_password_login', { p_uid: uid, p_secret: secret })
+      this.stopPoll()
       this.pair = r.code
       this.uid = r.uid
-      this.stopPoll()
-      await this.loadAll()
-      await this.saveSession()
-      this.screen = 'home'
+      await this.finishLogin()
     } catch (e) {
       this.pwdErr = e.message || '登录失败'
     } finally {
@@ -358,24 +374,30 @@ export default {
     if (this.pollTimer) { clearTimeout(this.pollTimer); this.pollTimer = null }
   },
 
+  // 只做一件事：隔 3 秒问一次后端，approved 就进主界面
   pollStatus() {
     if (!this.pair) return
     rpc('watch_pair_status', { p_code: this.pair }).then(r => {
-      if (r.status === 'approved') {
+      if (r && r.status === 'approved') {
+        this.stopPoll()
         this.uid = r.uid
+        this.finishLogin()
+      } else if (r && (r.status === 'expired' || r.status === 'rejected')) {
         this.stopPoll()
-        this.loadAll().then(() => { this.saveSession(); this.screen = 'home' })
-      } else if (r.status === 'expired' || r.status === 'rejected') {
-        this.stopPoll()
-        this.loginStatus = '配对已失效，请点击刷新'
+        this.loginStatus = '二维码已失效，点下方刷新'
       } else {
-        this.loginStatus = '等待手机扫码授权…'
-        this.pollTimer = setTimeout(() => this.pollStatus(), 2000)
+        this.loginStatus = '等待手机确认…'
+        this.pollTimer = setTimeout(() => this.pollStatus(), 3000)
       }
     }).catch(() => {
-      this.loginStatus = '连接中，等待授权…'
-      this.pollTimer = setTimeout(() => this.pollStatus(), 2000)
+      this.pollTimer = setTimeout(() => this.pollStatus(), 3000)
     })
+  },
+
+  async finishLogin() {
+    await this.loadAll()
+    await this.saveSession()
+    this.screen = 'home'
   },
 
   // ---------- 后端连接状态 ----------
@@ -732,38 +754,46 @@ export default {
 }
 
 // 登录
-.login-head { align-items: center; margin-bottom: 18px; }
-.login-title { font-size: 22px; color: #f1f5f9; font-weight: 600; }
-.login-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-
-.login-tabs {
-  flex-direction: row;
-  background-color: #1e293b;
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 14px;
-}
-.ltab {
-  flex: 1;
-  text-align: center;
-  font-size: 13px;
-  color: #94a3b8;
-  padding: 8px 0;
-  border-radius: 9px;
-}
-.on { background-color: #3b82f6; color: #fff; }
-
-.login-pane { flex: 1; }
-.qr-card {
-  background-color: #1e293b;
-  border-radius: 16px;
-  padding: 22px 12px;
+.brand { flex-direction: row; align-items: center; align-self: center; margin-bottom: 12px; }
+.brand-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background-color: #2563eb;
   align-items: center;
+  justify-content: center;
+  margin-right: 10px;
 }
-.qr-label { font-size: 12px; color: #94a3b8; }
-.qr-code { font-size: 34px; color: #f1f5f9; font-weight: 700; letter-spacing: 4px; margin: 10px 0; }
-.qr-hint { font-size: 11px; color: #94a3b8; text-align: center; }
-.login-status { font-size: 12px; color: #bfdbfe; text-align: center; margin: 14px 0; }
+.brand-ico-t { font-size: 20px; color: #fff; font-weight: 600; }
+.brand-txt { flex-direction: column; }
+.login-title { font-size: 18px; color: #f1f5f9; font-weight: 600; }
+.login-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+.seg {
+  width: 290px;
+  align-self: center;
+  flex-direction: row;
+  background-color: #16233a;
+  border-radius: 13px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+.seg-item { flex: 1; text-align: center; font-size: 12.5px; color: #94a3b8; padding: 9px 0; border-radius: 11px; }
+.seg-on { background-color: #2563eb; color: #ffffff; font-weight: 600; }
+
+.pane { flex: 1; width: 100%; align-items: center; }
+.qr-box {
+  width: 168px;
+  height: 168px;
+  background-color: #ffffff;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.qr-img { width: 152px; height: 152px; }
+.qr-empty { font-size: 12px; color: #64748b; }
+.qr-code { font-size: 15px; color: #93c5fd; font-weight: 600; letter-spacing: 3px; margin-top: 8px; }
+.status { font-size: 11px; color: #bfdbfe; text-align: center; margin-top: 6px; }
 
 .field {
   background-color: #1e293b;

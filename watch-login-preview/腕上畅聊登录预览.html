@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>腕上畅聊 · 登录页预览</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:28px 16px 60px;
+    background:#070c16;
+    color:#e2e8f0;
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  h1{font-size:18px;margin:0 0 6px;color:#f1f5f9;font-weight:600}
+  .lede{font-size:13px;color:#7f95b5;margin:0 0 26px}
+  .stage{display:flex;flex-wrap:wrap;gap:34px;justify-content:center}
+  .unit{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cap{font-size:12px;color:#93a9c7}
+  .watch{
+    width:390px;height:450px;background:#0f172a;border-radius:26px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 0 0 1px #1d2c44;
+    overflow:hidden;position:relative;
+  }
+  .watch.round{height:390px;border-radius:50%}
+  .screen{height:100%;padding:12px;display:flex;flex-direction:column}
+
+  .brand{display:flex;align-items:center;align-self:center;margin-bottom:12px}
+  .brand-ico{
+    width:46px;height:46px;border-radius:15px;background:#2563eb;
+    display:flex;align-items:center;justify-content:center;margin-right:10px;
+  }
+  .brand-ico span{font-size:20px;color:#fff;font-weight:600}
+  .brand-txt{display:flex;flex-direction:column}
+  .title{font-size:18px;color:#f1f5f9;font-weight:600}
+  .sub{font-size:11px;color:#94a3b8;margin-top:2px}
+
+  .seg{
+    width:290px;align-self:center;display:flex;background:#16233a;
+    border-radius:13px;padding:3px;margin-bottom:12px;
+  }
+  .seg-item{flex:1;text-align:center;font-size:12.5px;color:#94a3b8;padding:9px 0;border-radius:11px}
+  .seg-on{background:#2563eb;color:#fff;font-weight:600}
+
+  .pane{flex:1;display:flex;flex-direction:column;align-items:center}
+  .qr-box{
+    width:168px;height:168px;background:#fff;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .qr-code-txt{font-size:15px;color:#93c5fd;font-weight:600;letter-spacing:3px;margin-top:8px}
+  .status{font-size:11px;color:#bfdbfe;text-align:center;margin-top:6px}
+
+  .ghost-btn{
+    background:#1e293b;color:#cbd5e1;font-size:13px;border-radius:12px;
+    padding:10px 0;margin-top:8px;width:270px;text-align:center;
+  }
+  .field{
+    width:290px;background:#1e293b;border-radius:12px;padding:12px;
+    font-size:14px;color:#e2e8f0;margin-bottom:12px;
+  }
+  .field.ph{color:#64748b}
+  .err{font-size:12px;color:#fca5a5;margin:0 0 10px}
+  .primary-btn{
+    width:290px;background:#3b82f6;color:#fff;font-size:14px;border-radius:12px;
+    padding:12px 0;margin-top:6px;text-align:center;font-weight:600;
+  }
+  .note{font-size:12.5px;color:#6b7f9e;max-width:760px;margin:34px auto 0;line-height:1.85}
+  .note b{color:#9db6da;font-weight:500}
+  @media (max-width:900px){ .stage{gap:26px} }
+</style>
+</head>
+<body>
+  <h1>腕上畅聊 · 登录页改版预览</h1>
+  <p class="lede">390×450 方屏 / 390 圆屏，与真机同一套配色与尺寸。</p>
+
+  <div class="stage">
+    <!-- ============ 扫码登录 ============ -->
+    <div class="unit">
+      <div class="watch">
+        <div class="screen">
+          <div class="brand">
+            <div class="brand-ico"><span>聊</span></div>
+            <div class="brand-txt">
+              <span class="title">腕上畅聊</span>
+              <span class="sub">iQOO Watch GT</span>
+            </div>
+          </div>
+
+          <div class="seg">
+            <div class="seg-item seg-on">扫码登录</div>
+            <div class="seg-item">账号登录</div>
+          </div>
+
+          <div class="pane">
+            <div class="qr-box" id="qrA"></div>
+            <div class="qr-code-txt">831953</div>
+            <div class="status">用手机「扫一扫」后点确认</div>
+            <div class="ghost-btn">刷新二维码</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">① 扫码登录 · 真二维码 + 配对码</div>
+    </div>
+
+    <!-- ============ 账号登录 ============ -->
+    <div class="unit">
+      <div class="watch">
+        <div class="screen">
+          <div class="brand">
+            <div class="brand-ico"><span>聊</span></div>
+            <div class="brand-txt">
+              <span class="title">腕上畅聊</span>
+              <span class="sub">iQOO Watch GT</span>
+            </div>
+          </div>
+
+          <div class="seg">
+            <div class="seg-item">扫码登录</div>
+            <div class="seg-item seg-on">账号登录</div>
+          </div>
+
+          <div class="pane">
+            <div class="field ph">账号</div>
+            <div class="field ph">密码</div>
+            <div class="err">请输入账号和密码</div>
+            <div class="primary-btn">登录</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">② 账号登录 · 点得到、能聚焦</div>
+    </div>
+
+    <!-- ============ 圆屏 ============ -->
+    <div class="unit">
+      <div class="watch round">
+        <div class="screen">
+          <div class="brand">
+            <div class="brand-ico"><span>聊</span></div>
+            <div class="brand-txt">
+              <span class="title">腕上畅聊</span>
+              <span class="sub">iQOO Watch GT</span>
+            </div>
+          </div>
+
+          <div class="seg">
+            <div class="seg-item">扫码登录</div>
+            <div class="seg-item seg-on">账号登录</div>
+          </div>
+
+          <div class="pane">
+            <div class="field ph">账号</div>
+            <div class="field ph">密码</div>
+            <div class="primary-btn">登录</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap">③ 圆屏裁切检查</div>
+    </div>
+  </div>
+
+  <p class="note">
+    <b>改了什么：</b>原来的切换是 <code>onclick="switchLogin"</code> 读 <code>e.data.kind</code>，
+    快应用的点击事件没有 <code>.data</code>，所以点「账号登录」后 <code>loginTab</code> 变成 undefined，
+    两个面板都不渲染 —— 这就是「账号密码点不了」。现在拆成 <code>switchQr()</code> / <code>switchPwd()</code> 两个无参方法，点了必切。
+    <br /><b>二维码：</b>直接拼 <code>admin.html?watch_pair=配对码</code> 交给二维码服务出图，手表只负责显示；
+    扫码逻辑只剩一条：生成 → 每 3 秒问一次 → approved 就进主页。
+  </p>
+
+<script>
+  // 生成一枚示意二维码（纯 DOM，不依赖外部图片）
+  (function () {
+    const size = 21, cell = 7, quiet = 2, px = (size + quiet * 2) * cell;
+    const rand = (function () {
+      let s = 20261206;
+      return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+    })();
+
+    function inFinder(r, c) {
+      return (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+    }
+
+    const rects = [];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        let on = false;
+        if (inFinder(r, c)) {
+          const rr = r < 7 ? r : (r >= size - 7 ? r - (size - 7) : -1);
+          const cc = c < 7 ? c : (c >= size - 7 ? c - (size - 7) : -1);
+          if (rr >= 0 && cc >= 0) {
+            const edge = rr === 0 || rr === 6 || cc === 0 || cc === 6;
+            const core = rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4;
+            on = edge || core;
+          }
+        } else {
+          on = rand() > 0.52;
+        }
+        if (on) {
+          rects.push('<rect x="' + ((c + quiet) * cell) + '" y="' + ((r + quiet) * cell) + '" width="' + cell + '" height="' + cell + '" rx="1" />');
+        }
+      }
+    }
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="152" height="152" viewBox="0 0 ' + px + ' ' + px + '" style="width:152px;height:152px">' +
+      '<rect width="' + px + '" height="' + px + '" fill="#fff"/>' +
+      '<g fill="#0f172a">' + rects.join('') + '</g></svg>';
+    const host = document.getElementById('qrA');
+    if (host) host.innerHTML = svg;
+  })();
+</script>
+</body>
+</html>
