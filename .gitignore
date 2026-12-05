@@ -8,6 +8,6 @@ _shots/
 *.zip
 
 # 手表 rpk 工程：构建中间产物与签名私钥
-watch-rpk/node_modules
-watch-rpk/build/
-watch-rpk/sign/release/private.pem
+watch-rpk*/node_modules
+watch-rpk*/build/
+watch-rpk*/sign/release/private.pem

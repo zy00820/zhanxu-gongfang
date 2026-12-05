@@ -1,0 +1,991 @@
+<template>
+  <div class="page">
+    <!-- ============ 登录 ============ -->
+    <div class="screen" if="{{screen === 'login'}}">
+      <div class="login-head">
+        <text class="login-title">腕上畅聊 Pro</text>
+        <text class="login-sub">iQOO Watch GT 精简版</text>
+      </div>
+
+      <div class="login-tabs">
+        <text class="ltab {{loginTab === 'qr' ? 'on' : ''}}" onclick="switchLogin" data-kind="qr">扫码配对</text>
+        <text class="ltab {{loginTab === 'pwd' ? 'on' : ''}}" onclick="switchLogin" data-kind="pwd">账号登录</text>
+      </div>
+
+      <div class="login-pane" if="{{loginTab === 'qr'}}">
+        <div class="qr-card">
+          <text class="qr-label">配对码</text>
+          <text class="qr-code">{{pairCode}}</text>
+          <text class="qr-hint">请用手机端「扫码登录」扫描配对</text>
+        </div>
+        <text class="login-status">{{loginStatus}}</text>
+        <input class="ghost-btn" type="button" value="刷新配对码" onclick="createPair" />
+      </div>
+
+      <div class="login-pane" if="{{loginTab === 'pwd'}}">
+        <input class="field" type="text" placeholder="账号" value="{{pwdUid}}" onchange="onPwdUid" />
+        <input class="field" type="password" placeholder="密码" value="{{pwdSecret}}" onchange="onPwdSecret" />
+        <text class="err" if="{{pwdErr}}">{{pwdErr}}</text>
+        <input class="primary-btn" type="button" value="{{pwdBusy ? '登录中…' : '登录'}}" onclick="passwordLogin" />
+      </div>
+    </div>
+
+    <!-- ============ 主界面 ============ -->
+    <div class="screen" if="{{screen === 'home'}}">
+      <div class="topbar">
+        <text class="topbar-title">{{titles[active]}}</text>
+      </div>
+
+      <!-- 面板一：社区发帖 -->
+      <div class="panel" if="{{active === 0}}">
+        <div class="scroll">
+          <div class="empty" if="{{posts.length === 0}}"><text>暂无帖子，左滑查看腕上畅聊</text></div>
+          <div class="card" for="{{posts}}">
+            <text class="card-title">{{$item.title}}</text>
+            <div class="card-meta">
+              <text class="meta-item">{{$item.name}}</text>
+              <text class="meta-item">赞 {{$item.likes}}</text>
+              <text class="meta-item">评 {{$item.comments}}</text>
+            </div>
+            <text class="card-text">{{$item.content}}</text>
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板二：腕上畅聊 -->
+      <div class="panel" if="{{active === 1}}">
+        <!-- 好友 / 最近聊天 -->
+        <div class="scroll" if="{{chatView === 'list'}}">
+          <div class="row-head">
+            <text class="row-title">好友</text>
+            <text class="add-btn" onclick="openAddFriend">＋加好友</text>
+          </div>
+          <div class="card row" for="{{friends}}" onclick="openChat" data-uid="{{$item.uid}}">
+            <div class="avatar-sm"><text>{{$item.avatar}}</text></div>
+            <div class="row-body">
+              <text class="peer-name">{{$item.name}}</text>
+              <text class="peer-text">ID {{$item.watchId}} · {{$item.level}}</text>
+            </div>
+          </div>
+          <div class="empty" if="{{friends.length === 0}}"><text>暂无好友，点右上角 ＋ 添加</text></div>
+
+          <text class="section-title">最近聊天</text>
+          <div class="card row" for="{{recent}}" onclick="openChat" data-uid="{{$item.peer}}">
+            <div class="avatar-sm"><text>{{$item.avatar}}</text></div>
+            <div class="row-body">
+              <text class="peer-name">{{$item.name}}</text>
+              <text class="peer-text">{{$item.text}}</text>
+            </div>
+          </div>
+          <div class="empty" if="{{recent.length === 0}}"><text>暂无最近聊天</text></div>
+        </div>
+
+        <!-- 聊天详情 -->
+        <div class="chat-detail" if="{{chatView === 'detail'}}">
+          <div class="detail-head">
+            <text class="back" onclick="backToList">‹ 返回</text>
+            <text class="detail-title">{{detailName}}</text>
+          </div>
+          <div class="scroll detail-list">
+            <div class="empty" if="{{detailMsgs.length === 0}}"><text>还没有消息，说句话吧</text></div>
+            <div class="bubble {{$item.mine ? 'bubble-mine' : 'bubble-other'}}" for="{{detailMsgs}}">
+              <text class="bubble-text">{{$item.text}}</text>
+              <text class="bubble-ts">{{$item.ts}}</text>
+            </div>
+          </div>
+          <div class="send-row" if="{{kbdType === 'system'}}">
+            <input class="send-input" type="text" placeholder="发送消息" value="{{dmInput}}" onchange="onDmInput" />
+            <text class="send-btn" onclick="sendDm">发送</text>
+          </div>
+
+          <div class="kbd-box" if="{{kbdType !== 'system'}}">
+            <div class="send-row">
+              <div class="send-input kbd-preview"><text>{{dmInput || '发送消息'}}</text></div>
+              <text class="send-btn" onclick="sendDm">发送</text>
+            </div>
+            <div class="kbd-rows" for="{{kbdRows}}">
+              <div class="kbd-key" for="{{$item}}" onclick="pressKey" data-key="{{$item}}"><text>{{$item}}</text></div>
+            </div>
+            <div class="kbd-fn-row">
+              <text class="kbd-fn" onclick="kbdSpace">空格</text>
+              <text class="kbd-fn" onclick="kbdDelete">⌫ 删除</text>
+            </div>
+          </div>
+        </div>
+
+        <!-- 加好友 -->
+        <div class="scroll" if="{{chatView === 'add'}}">
+          <div class="detail-head">
+            <text class="back" onclick="backToList">‹ 返回</text>
+            <text class="detail-title">添加好友</text>
+          </div>
+          <input class="field" type="text" placeholder="账号或手表ID" value="{{friendTarget}}" onchange="onFriendTarget" />
+          <text class="err {{friendErrOk ? 'ok' : ''}}" if="{{friendErr}}">{{friendErr}}</text>
+          <input class="primary-btn" type="button" value="{{friendBusy ? '发送中…' : '发送申请'}}" onclick="submitFriendRequest" />
+        </div>
+
+        <!-- 好友审核 -->
+        <div class="scroll" if="{{chatView === 'review'}}">
+          <div class="detail-head">
+            <text class="back" onclick="backToList">‹ 返回</text>
+            <text class="detail-title">好友审核</text>
+          </div>
+          <div class="empty" if="{{pending.length === 0}}"><text>暂无待审核申请</text></div>
+          <div class="card" for="{{pending}}">
+            <div class="row">
+              <div class="avatar-sm"><text>{{$item.avatar}}</text></div>
+              <div class="row-body">
+                <text class="peer-name">{{$item.name}}</text>
+                <text class="peer-text">ID {{$item.watchId}} · {{$item.uid}}</text>
+              </div>
+            </div>
+            <div class="act-row">
+              <input class="act-ok" type="button" value="同意" onclick="decideFriend" data-uid="{{$item.uid}}" data-approve="true" />
+              <input class="act-no" type="button" value="拒绝" onclick="decideFriend" data-uid="{{$item.uid}}" data-approve="false" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板三：我的 -->
+      <div class="panel" if="{{active === 2}}">
+        <div class="scroll" if="{{meView === 'home'}}">
+          <div class="profile">
+            <div class="avatar-lg"><text>{{meAvatar}}</text></div>
+            <text class="p-name">{{meName}}</text>
+            <text class="p-uid">账号 {{meUid}}</text>
+            <text class="p-wid">手表ID {{meWatchId}}</text>
+            <div class="pills">
+              <text class="pill">{{meLevel}}</text>
+              <text class="pill">手表精简版</text>
+            </div>
+            <div class="me-grid">
+              <div class="me-item"><text class="me-num">{{meBalance}}</text><text class="me-label">余额</text></div>
+              <div class="me-item"><text class="me-num">{{meCoin}}</text><text class="me-label">积分</text></div>
+            </div>
+            <input class="primary-btn" type="button" value="设置" onclick="openMeSet" />
+          </div>
+        </div>
+
+        <div class="scroll" if="{{meView === 'set'}}">
+          <div class="detail-head">
+            <text class="back" onclick="backMeHome">‹ 返回</text>
+            <text class="detail-title">设置</text>
+          </div>
+          <text class="section-title">手表昵称</text>
+          <input class="field" type="text" placeholder="2-20 个字" value="{{watchNick}}" onchange="onWatchNick" />
+          <text class="err {{nickErrOk ? 'ok' : ''}}" if="{{nickErr}}">{{nickErr}}</text>
+          <input class="ghost-btn" type="button" value="保存昵称" onclick="saveWatchNick" />
+
+          <text class="section-title">快捷语言</text>
+          <div class="quick-row">
+            <input class="send-input" type="text" placeholder="添加常用语" value="{{quickInput}}" onchange="onQuickInput" />
+            <text class="send-btn" onclick="addQuickPhrase">添加</text>
+          </div>
+          <div class="quick-item" for="{{quickList}}">
+            <text class="quick-text">{{$item}}</text>
+            <text class="quick-del" onclick="delQuickPhrase" data-idx="{{$idx}}">删除</text>
+          </div>
+
+          <text class="section-title">键盘输入法</text>
+          <div class="card row kbd-entry" onclick="openKbd">
+            <div class="row-body">
+              <text class="peer-name">当前键盘</text>
+              <text class="peer-text">{{kbdLabel}}</text>
+            </div>
+            <text class="back">›</text>
+          </div>
+
+          <input class="danger-btn" type="button" value="清除全部聊天记录" onclick="clearAllDm" />
+          <input class="danger-btn" type="button" value="退出登录" onclick="doLogout" />
+        </div>
+
+        <div class="scroll" if="{{meView === 'kbd'}}">
+          <div class="detail-head">
+            <text class="back" onclick="backKbd">‹ 返回</text>
+            <text class="detail-title">键盘输入法</text>
+          </div>
+          <div class="card kbd-opt {{kbdType === $item.key ? 'opt-on' : ''}}" for="{{kbdOptions}}" onclick="chooseKbd" data-key="{{$item.key}}">
+            <div class="row-body">
+              <text class="peer-name">{{$item.label}}</text>
+              <text class="peer-text">{{$item.key === 'system' ? '使用手表原生键盘' : '应用内自定义键盘'}}</text>
+            </div>
+            <text class="opt-check" if="{{kbdType === $item.key}}">✓</text>
+          </div>
+          <div class="empty"><text>选择后，聊天输入时自动切换对应键盘</text></div>
+        </div>
+      </div>
+
+      <!-- 底部三 tab -->
+      <div class="tabbar">
+        <text class="tab {{active === 0 ? 'tab-on' : ''}}" onclick="switchTab" data-i="0">发帖</text>
+        <text class="tab {{active === 1 ? 'tab-on' : ''}}" onclick="switchTab" data-i="1">畅聊</text>
+        <text class="tab {{active === 2 ? 'tab-on' : ''}}" onclick="switchTab" data-i="2">我的</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import { rpc, restGet, store } from '../../common/api'
+
+const DEFAULT_QUICK = ['你好，在吗？', '收到', '好的', '谢谢', '马上就来']
+
+const KBD_LAYOUTS = {
+  qwert: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm']
+  ],
+  nine: [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['0']
+  ],
+  symbol: [
+    ['!', '?', '.', ',', ':', ';'],
+    ['"', "'", '(', ')', '@', '#'],
+    ['%', '&', '*', '-', '_', '/'],
+    ['+', '=', '~', '…']
+  ]
+}
+
+function kbdRowsOf(type) {
+  return KBD_LAYOUTS[type] || []
+}
+
+function firstChar(s) {
+  const t = String(s == null ? '' : s)
+  return t.charAt(0) || '友'
+}
+
+function fmtTime(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (isNaN(d)) return ''
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+    String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+}
+
+export default {
+  private: {
+    titles: ['社区发帖', '腕上畅聊', '我的'],
+    screen: 'login',
+    loginTab: 'qr',
+    active: 0,
+    chatView: 'list',
+    meView: 'home',
+
+    pair: '',
+    uid: '',
+    profile: null,
+    posts: [],
+    dms: [],
+    contacts: {},
+    friends: [],
+    pending: [],
+    recent: [],
+    detailMsgs: [],
+    detailName: '',
+    chatPeer: null,
+
+    pairCode: '',
+    loginStatus: '',
+    pwdUid: '',
+    pwdSecret: '',
+    pwdErr: '',
+    pwdBusy: false,
+
+    friendTarget: '',
+    friendErr: '',
+    friendErrOk: false,
+    friendBusy: false,
+
+    dmInput: '',
+    watchNick: '',
+    nickErr: '',
+    nickErrOk: false,
+    quickInput: '',
+    quickList: [],
+
+    meName: '',
+    meUid: '',
+    meWatchId: '',
+    meLevel: '',
+    meBalance: '0.00',
+    meCoin: '0',
+    meAvatar: '我',
+
+    kbdType: 'system',
+    kbdLabel: '系统输入法',
+    kbdOptions: [
+      { key: 'qwert', label: '26 键' },
+      { key: 'nine', label: '9 键' },
+      { key: 'symbol', label: '符号键盘' },
+      { key: 'system', label: '系统输入法' }
+    ],
+    kbdRows: [],
+
+    pollTimer: null
+  },
+
+  onInit() {
+    this.loadKbd()
+    this.restoreSession()
+  },
+
+  onDestroy() {
+    this.stopPoll()
+  },
+
+  // ---------- 会话持久化 ----------
+  async restoreSession() {
+    try {
+      const raw = await store.get('hq_watch_session')
+      const s = raw ? JSON.parse(raw) : null
+      if (s && s.pair) {
+        this.pair = s.pair
+        this.uid = s.uid || ''
+        this.screen = 'home'
+        await this.loadAll()
+        return
+      }
+    } catch (e) {}
+    this.showLogin()
+    this.createPair()
+  },
+
+  async saveSession() {
+    await store.set('hq_watch_session', { pair: this.pair, uid: this.uid, profile: this.profile, ts: Date.now() })
+  },
+
+  async clearSession() {
+    await store.del('hq_watch_session')
+  },
+
+  // ---------- 登录 ----------
+  showLogin() {
+    this.screen = 'login'
+    this.loginTab = 'qr'
+  },
+
+  switchLogin(e) {
+    this.loginTab = e.data.kind
+  },
+
+  async createPair() {
+    try {
+      const r = await rpc('create_watch_pair', { p_device: 'iQOO Watch GT' })
+      this.pair = r.code
+      this.pairCode = r.code
+      this.loginStatus = '请用手机扫码，并在手机上确认授权'
+      this.startPoll()
+    } catch (e) {
+      this.loginStatus = '配对码生成失败，请点击刷新'
+    }
+  },
+
+  onPwdUid(e) { this.pwdUid = e.value },
+  onPwdSecret(e) { this.pwdSecret = e.value },
+
+  async passwordLogin() {
+    const uid = String(this.pwdUid || '').trim()
+    const secret = String(this.pwdSecret || '')
+    if (!uid || !secret) { this.pwdErr = '请输入账号和密码'; return }
+    this.pwdErr = ''
+    this.pwdBusy = true
+    try {
+      const r = await rpc('watch_password_login', { p_uid: uid, p_secret: secret })
+      this.pair = r.code
+      this.uid = r.uid
+      this.stopPoll()
+      await this.loadAll()
+      await this.saveSession()
+      this.screen = 'home'
+    } catch (e) {
+      this.pwdErr = e.message || '登录失败'
+    } finally {
+      this.pwdBusy = false
+    }
+  },
+
+  startPoll() {
+    this.stopPoll()
+    this.pollStatus()
+  },
+
+  stopPoll() {
+    if (this.pollTimer) { clearTimeout(this.pollTimer); this.pollTimer = null }
+  },
+
+  pollStatus() {
+    if (!this.pair) return
+    rpc('watch_pair_status', { p_code: this.pair }).then(r => {
+      if (r.status === 'approved') {
+        this.uid = r.uid
+        this.stopPoll()
+        this.loadAll().then(() => { this.saveSession(); this.screen = 'home' })
+      } else if (r.status === 'expired' || r.status === 'rejected') {
+        this.stopPoll()
+        this.loginStatus = '配对已失效，请点击刷新'
+      } else {
+        this.loginStatus = '等待手机扫码授权…'
+        this.pollTimer = setTimeout(() => this.pollStatus(), 2000)
+      }
+    }).catch(() => {
+      this.loginStatus = '连接中，等待授权…'
+      this.pollTimer = setTimeout(() => this.pollStatus(), 2000)
+    })
+  },
+
+  // ---------- 数据加载 ----------
+  async loadAll() {
+    const [profile, posts, dms, friendsPack, contacts] = await Promise.all([
+      rpc('watch_profile', { p_code: this.pair }).catch(() => null),
+      rpc('watch_posts', { p_code: this.pair }).catch(() => []),
+      rpc('watch_dms', { p_code: this.pair }).catch(() => []),
+      rpc('watch_friends', { p_code: this.pair }).catch(() => ({ friends: [], pending: [] })),
+      restGet('profiles?select=uid,username,level,watch_id').catch(() => [])
+    ])
+
+    this.profile = profile
+    this.dms = dms || []
+    this.contacts = {}
+    ;(contacts || []).forEach(c => { this.contacts[c.uid] = c })
+
+    this.friends = (friendsPack && friendsPack.friends || []).map(f => ({
+      uid: f.uid,
+      name: f.name || String(f.uid),
+      level: f.level || '用户',
+      watchId: f.watch_id != null ? f.watch_id : this.watchIdOf(f.uid),
+      avatar: firstChar(f.name || f.uid)
+    }))
+    this.pending = (friendsPack && friendsPack.pending || []).map(p => ({
+      uid: p.uid,
+      name: p.name || String(p.uid),
+      watchId: p.watch_id != null ? p.watch_id : '-',
+      avatar: firstChar(p.name || p.uid)
+    }))
+
+    this.posts = (posts || []).slice(0, 20).map(p => ({
+      uid: p.uid,
+      title: p.title || this.nameOf(p.uid),
+      content: p.content || '',
+      likes: p.likes || 0,
+      comments: p.comments || 0,
+      name: this.nameOf(p.uid),
+      avatar: firstChar(this.nameOf(p.uid))
+    }))
+
+    this.buildRecent()
+    this.renderMe()
+    await this.saveSession()
+  },
+
+  nameOf(uid) {
+    const c = this.contacts[uid]
+    return c ? (c.username || String(uid)) : String(uid || '未命名')
+  },
+
+  watchIdOf(uid) {
+    const c = this.contacts[uid]
+    return c && c.watch_id != null ? c.watch_id : '-'
+  },
+
+  friendUids() {
+    return new Set(this.friends.map(f => String(f.uid)))
+  },
+
+  isFriend(uid) {
+    return this.friendUids().has(String(uid))
+  },
+
+  dmPeerOf(m) { return m.from_uid === this.uid ? m.to_uid : m.from_uid },
+
+  buildRecent() {
+    const map = new Map()
+    this.dms.forEach(m => {
+      const peer = this.dmPeerOf(m)
+      if (!peer || !this.isFriend(peer)) return
+      const prev = map.get(peer)
+      if (!prev || new Date(m.created_at || 0).getTime() > new Date(prev.created_at || 0).getTime()) {
+        map.set(peer, m)
+      }
+    })
+    this.recent = [...map.entries()].map(([peer, m]) => ({
+      peer,
+      name: this.nameOf(peer),
+      avatar: firstChar(this.nameOf(peer)),
+      text: (m.from_uid === this.uid ? '我：' : '') + (m.text || '')
+    }))
+  },
+
+  // ---------- 三 tab ----------
+  switchTab(e) { this.active = Number(e.data.i) },
+
+  // ---------- 畅聊 ----------
+  backToList() { this.chatView = 'list'; this.buildRecent() },
+
+  openChat(e) {
+    const uid = e.data.uid
+    if (!this.isFriend(uid)) { this.friendErr = '对方不是你的好友，无法聊天'; this.friendErrOk = false; return }
+    this.friendErr = ''
+    this.chatPeer = uid
+    this.chatView = 'detail'
+    this.renderDetail()
+  },
+
+  renderDetail() {
+    const uid = this.chatPeer
+    if (!uid) return
+    this.detailName = this.nameOf(uid)
+    const msgs = this.dms
+      .filter(m => (m.from_uid === this.uid && m.to_uid === uid) || (m.from_uid === uid && m.to_uid === this.uid))
+      .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
+    this.detailMsgs = msgs.map(m => ({
+      text: m.text || '',
+      mine: m.from_uid === this.uid,
+      ts: fmtTime(m.created_at)
+    }))
+  },
+
+  onDmInput(e) { this.dmInput = e.value },
+
+  async sendDm() {
+    const uid = this.chatPeer
+    if (!uid) return
+    if (!this.isFriend(uid)) return
+    const text = String(this.dmInput || '').trim()
+    if (!text) return
+    try {
+      await rpc('watch_send_dm', { p_code: this.pair, p_to: uid, p_text: text })
+      this.dms.push({ from_uid: this.uid, to_uid: uid, text, created_at: new Date().toISOString() })
+      this.dmInput = ''
+      this.renderDetail()
+    } catch (e) {
+      this.detailMsgs.push({ text: '发送失败：' + (e.message || ''), mine: false, ts: '' })
+    }
+  },
+
+  openAddFriend() {
+    this.chatView = 'add'
+    this.friendErr = ''
+    this.friendTarget = ''
+  },
+
+  onFriendTarget(e) { this.friendTarget = e.value },
+
+  async submitFriendRequest() {
+    const target = String(this.friendTarget || '').trim()
+    if (!target) { this.friendErr = '请输入账号或手表ID'; this.friendErrOk = false; return }
+    this.friendErr = ''
+    this.friendBusy = true
+    try {
+      const r = await rpc('watch_friend_request', { p_code: this.pair, p_friend: target })
+      this.friendErrOk = true
+      this.friendErr = r.state === 'approved' ? '你们已经是好友' : '申请已发送，等待审核'
+      await this.loadAll()
+      this.backToList()
+    } catch (e) {
+      this.friendErrOk = false
+      this.friendErr = e.message || '发送失败'
+    } finally {
+      this.friendBusy = false
+    }
+  },
+
+  openReview() { this.chatView = 'review' },
+
+  async decideFriend(e) {
+    const uid = e.data.uid
+    const approve = e.data.approve === 'true'
+    try {
+      await rpc('watch_friend_decide', { p_code: this.pair, p_request_uid: uid, p_approve: approve })
+      await this.loadAll()
+    } catch (err) {
+      this.pending.push({ uid, name: '系统', watchId: '-', avatar: '!', err: err.message })
+    }
+  },
+
+  // ---------- 我的 ----------
+  renderMe() {
+    const p = this.profile || {}
+    this.meName = p.name || this.nameOf(this.uid)
+    this.meUid = this.uid
+    this.meWatchId = p.watch_id != null ? p.watch_id : this.watchIdOf(this.uid)
+    this.meLevel = p.level || p.role || '用户'
+    this.meBalance = Number(p.balance || 0).toFixed(2)
+    this.meCoin = Number(p.coin || 0)
+    this.meAvatar = firstChar(this.meName)
+  },
+
+  backMeHome() { this.meView = 'home' },
+
+  // ---------- 键盘输入法 ----------
+  loadKbd() {
+    store.get('hq_watch_kbd').then(raw => {
+      let t = 'system'
+      try { t = raw || 'system' } catch (e) {}
+      if (!KBD_LAYOUTS[t] && t !== 'system') t = 'system'
+      this.applyKbd(t)
+    }).catch(() => {
+      this.applyKbd('system')
+    })
+  },
+
+  applyKbd(t) {
+    this.kbdType = t
+    this.kbdRows = kbdRowsOf(t)
+    const opt = this.kbdOptions.find(o => o.key === t)
+    this.kbdLabel = opt ? opt.label : '系统输入法'
+  },
+
+  openKbd() { this.meView = 'kbd' },
+
+  backKbd() { this.meView = 'set' },
+
+  chooseKbd(e) {
+    const key = e.data.key
+    this.applyKbd(key)
+    store.set('hq_watch_kbd', key)
+  },
+
+  pressKey(e) {
+    this.dmInput = String(this.dmInput || '') + e.data.key
+  },
+
+  kbdDelete() {
+    this.dmInput = String(this.dmInput || '').slice(0, -1)
+  },
+
+  kbdSpace() {
+    this.dmInput = String(this.dmInput || '') + ' '
+  },
+
+  openMeSet() {
+    this.meView = 'set'
+    this.watchNick = (this.profile && this.profile.name) || this.meName || ''
+    this.nickErr = ''
+    this.loadQuick()
+  },
+
+  onWatchNick(e) { this.watchNick = e.value },
+
+  async saveWatchNick() {
+    const name = String(this.watchNick || '').trim()
+    if (name.length < 2 || name.length > 20) {
+      this.nickErrOk = false
+      this.nickErr = '昵称需 2-20 个字'
+      return
+    }
+    this.nickErr = ''
+    try {
+      const r = await rpc('watch_set_nickname', { p_code: this.pair, p_name: name })
+      if (this.profile) this.profile.name = r.name || name
+      await this.saveSession()
+      this.renderMe()
+      this.nickErrOk = true
+      this.nickErr = '昵称已保存'
+    } catch (e) {
+      this.nickErrOk = false
+      this.nickErr = e.message || '保存失败'
+    }
+  },
+
+  // ---------- 快捷语言（本地） ----------
+  loadQuick() {
+    // storage 已 JSON 序列化，读取后再 parse
+    store.get('hq_watch_quick').then(raw => {
+      let list = null
+      try { list = raw ? JSON.parse(raw) : null } catch (e) {}
+      this.quickList = Array.isArray(list) && list.length ? list : DEFAULT_QUICK.slice()
+    })
+  },
+
+  saveQuick() { store.set('hq_watch_quick', this.quickList) },
+
+  onQuickInput(e) { this.quickInput = e.value },
+
+  addQuickPhrase() {
+    const text = String(this.quickInput || '').trim()
+    if (!text) return
+    if (this.quickList.includes(text)) { this.nickErrOk = false; this.nickErr = '该常用语已存在'; return }
+    if (this.quickList.length >= 20) { this.nickErrOk = false; this.nickErr = '最多 20 条'; return }
+    this.quickList.push(text)
+    this.quickInput = ''
+    this.saveQuick()
+  },
+
+  delQuickPhrase(e) {
+    this.quickList.splice(Number(e.data.idx), 1)
+    this.saveQuick()
+  },
+
+  async clearAllDm() {
+    try { await rpc('watch_clear_dms', { p_code: this.pair }) } catch (e) {}
+    this.dms = []
+    this.buildRecent()
+  },
+
+  async doLogout() {
+    this.stopPoll()
+    await this.clearSession()
+    this.pair = ''
+    this.uid = ''
+    this.profile = null
+    this.posts = []
+    this.dms = []
+    this.friends = []
+    this.pending = []
+    this.recent = []
+    this.chatView = 'list'
+    this.meView = 'home'
+    this.chatPeer = null
+    this.showLogin()
+    this.createPair()
+  }
+}
+</script>
+
+<style lang="scss">
+@import './../../assets/styles/style.scss';
+
+.page {
+  flex: 1;
+  background-color: #0f172a;
+  flex-direction: column;
+}
+
+.screen {
+  flex: 1;
+  flex-direction: column;
+  padding: 12px;
+}
+
+// 登录
+.login-head { align-items: center; margin-bottom: 18px; }
+.login-title { font-size: 22px; color: #f1f5f9; font-weight: 600; }
+.login-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+.login-tabs {
+  flex-direction: row;
+  background-color: #1e293b;
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+.ltab {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+  padding: 8px 0;
+  border-radius: 9px;
+}
+.on { background-color: #3b82f6; color: #fff; }
+
+.login-pane { flex: 1; }
+.qr-card {
+  background-color: #1e293b;
+  border-radius: 16px;
+  padding: 22px 12px;
+  align-items: center;
+}
+.qr-label { font-size: 12px; color: #94a3b8; }
+.qr-code { font-size: 34px; color: #f1f5f9; font-weight: 700; letter-spacing: 4px; margin: 10px 0; }
+.qr-hint { font-size: 11px; color: #94a3b8; text-align: center; }
+.login-status { font-size: 12px; color: #bfdbfe; text-align: center; margin: 14px 0; }
+
+.field {
+  background-color: #1e293b;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+  color: #e2e8f0;
+  margin-bottom: 12px;
+}
+
+.err { font-size: 12px; color: #fca5a5; margin: 0 0 10px; }
+.ok { color: #34d399; }
+
+.primary-btn {
+  background-color: #3b82f6;
+  color: #fff;
+  font-size: 14px;
+  border-radius: 12px;
+  padding: 12px 0;
+  margin-top: 6px;
+}
+.ghost-btn {
+  background-color: #1e293b;
+  color: #cbd5e1;
+  font-size: 13px;
+  border-radius: 12px;
+  padding: 10px 0;
+  margin-top: 8px;
+}
+.danger-btn {
+  background-color: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+  font-size: 13px;
+  border-radius: 12px;
+  padding: 11px 0;
+  margin-top: 12px;
+}
+
+// 主界面
+.topbar {
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+}
+.topbar-title { font-size: 16px; color: #f1f5f9; font-weight: 600; }
+
+.panel { flex: 1; }
+.scroll { flex: 1; flex-direction: column; }
+
+.card {
+  background-color: #1e293b;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.card-title { font-size: 14px; color: #f1f5f9; font-weight: 600; margin-bottom: 6px; }
+.card-meta { flex-direction: row; margin-bottom: 6px; }
+.meta-item { font-size: 11px; color: #94a3b8; margin-right: 12px; }
+.card-text { font-size: 12px; color: #cbd5e1; }
+
+.row-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.row-title { font-size: 14px; color: #e2e8f0; font-weight: 600; }
+.add-btn { font-size: 12px; color: #3b82f6; }
+.section-title { font-size: 13px; color: #cbd5e1; margin: 12px 2px 8px; }
+
+.row { flex-direction: row; align-items: center; }
+.row-body { flex: 1; margin-left: 10px; }
+.avatar-sm {
+  width: 34px; height: 34px;
+  border-radius: 17px;
+  background-color: #334155;
+  color: #e2e8f0;
+  text-align: center;
+  font-size: 15px;
+  justify-content: center;
+  align-items: center;
+}
+.peer-name { font-size: 13px; color: #f1f5f9; }
+.peer-text { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+.act-row { flex-direction: row; margin-top: 10px; }
+.act-ok {
+  flex: 1; background-color: rgba(52, 211, 153, 0.16); color: #34d399;
+  font-size: 12px; border-radius: 10px; padding: 8px 0; margin-right: 8px;
+}
+.act-no {
+  flex: 1; background-color: rgba(248, 113, 113, 0.14); color: #fca5a5;
+  font-size: 12px; border-radius: 10px; padding: 8px 0;
+}
+
+// 聊天详情
+.chat-detail { flex: 1; flex-direction: column; }
+.detail-head { flex-direction: row; align-items: center; height: 36px; margin-bottom: 8px; }
+.back { font-size: 15px; color: #3b82f6; margin-right: 12px; }
+.detail-title { font-size: 14px; color: #f1f5f9; font-weight: 600; }
+.detail-list { flex: 1; }
+.bubble {
+  max-width: 78%;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.bubble-mine { align-self: flex-end; background-color: #3b82f6; }
+.bubble-other { align-self: flex-start; background-color: #334155; }
+.bubble-text { font-size: 13px; color: #f1f5f9; }
+.bubble-ts { font-size: 10px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+.send-row { flex-direction: row; align-items: center; margin-top: 8px; }
+.send-input {
+  flex: 1; background-color: #1e293b; border-radius: 12px;
+  padding: 10px 12px; font-size: 13px; color: #e2e8f0;
+}
+.send-btn { font-size: 13px; color: #3b82f6; margin-left: 10px; }
+
+// 我的
+.profile { align-items: center; padding: 8px 0; }
+.avatar-lg {
+  width: 56px; height: 56px; border-radius: 28px;
+  background-color: #334155; color: #e2e8f0;
+  text-align: center; font-size: 24px; justify-content: center; align-items: center;
+}
+.p-name { font-size: 18px; color: #f1f5f9; font-weight: 600; margin-top: 10px; }
+.p-uid { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.p-wid { font-size: 13px; color: #bfdbfe; font-weight: 600; letter-spacing: 1px; margin-top: 4px; }
+.pills { flex-direction: row; margin-top: 10px; }
+.pill {
+  font-size: 11px; color: #cbd5e1; background-color: #1e293b;
+  border-radius: 10px; padding: 5px 10px; margin-right: 8px;
+}
+.me-grid { flex-direction: row; margin-top: 16px; width: 100%; }
+.me-item {
+  flex: 1; background-color: #1e293b; border-radius: 14px;
+  align-items: center; padding: 14px 0; margin: 0 6px;
+}
+.me-num { font-size: 16px; color: #f1f5f9; font-weight: 600; }
+.me-label { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+.quick-row { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.quick-item {
+  flex-direction: row; align-items: center;
+  background-color: #1e293b; border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 8px;
+}
+.quick-text { flex: 1; font-size: 12px; color: #e2e8f0; }
+.quick-del { font-size: 11px; color: #fca5a5; padding: 4px 8px; }
+
+.empty { font-size: 12px; color: #64748b; text-align: center; padding: 24px 6px; }
+
+// 底部 tabbar
+.tabbar {
+  flex-direction: row;
+  height: 48px;
+  background-color: #1e293b;
+  border-radius: 14px;
+  align-items: center;
+  margin-top: 8px;
+}
+.tab { flex: 1; text-align: center; font-size: 12px; color: #94a3b8; }
+.tab-on { color: #3b82f6; font-weight: 600; }
+
+// 键盘设置入口与选项
+.kbd-entry { justify-content: space-between; }
+.kbd-opt { flex-direction: row; align-items: center; justify-content: space-between; }
+.opt-on { border: 1px solid #3b82f6; }
+.opt-check { font-size: 16px; color: #34d399; margin-left: 10px; }
+
+// 应用内自定义键盘
+.kbd-box { margin-top: 8px; }
+.kbd-preview { justify-content: center; }
+.kbd-rows { flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.kbd-key {
+  min-width: 32px;
+  height: 38px;
+  margin: 3px;
+  border-radius: 10px;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-size: 14px;
+  justify-content: center;
+  align-items: center;
+}
+.kbd-fn-row { flex-direction: row; margin-top: 6px; }
+.kbd-fn {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #cbd5e1;
+  background-color: #1e293b;
+  border-radius: 10px;
+  padding: 10px 0;
+  margin: 0 3px;
+}
+</style>
