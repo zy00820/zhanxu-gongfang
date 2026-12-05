@@ -5484,7 +5484,8 @@ function renderChangelog(){
       '登录等待后端绑定会话的时间限制为 2.5 秒，其余绑定转为后台完成',
       '彻底移除群聊模块：创建群聊、加入群聊、群会话、群设置与群管理的全部函数与页面已删除',
       '红包发送收敛为私信会话，不再保留群聊分支',
-      '登录失败改为显示具体原因，局部界面渲染出错不再被误判为登录失败'
+      '登录失败改为显示具体原因，局部界面渲染出错不再被误判为登录失败',
+      '群聊历史数据已清空：group-records.json 与 group-msg-records.json 置空，浏览器旧缓存同步清除'
     ]},
     { ver: 'v1.3.1', date: '2026-12-06', items: [
       '修正用户列表「开发者」标签误标：授权名单与审核记录不一致，已按审核通过名单清理',
@@ -7391,8 +7392,6 @@ async function profileBanAction(){
   toastMsg(!banned ? '账号已封禁' : '账号已解禁');
 }
 
-const GH_GROUP_PATH = 'group-records.json';
-const GH_GMSG_PATH = 'group-msg-records.json';
 let gmsgCache = [];
 
 
@@ -7549,9 +7548,9 @@ async function claimFromView(){
   await writeWallet(me, cur+amount);
   m.packet.claimed=m.packet.claimed||{};
   m.packet.claimed[String(me)]={at:Date.now(), amount:amount};
-  const arr=_pv.chat==='dm'?dmCache:gmsgCache;
-  const path=_pv.chat==='dm'?GH_DM_PATH:GH_GMSG_PATH;
-  const key=_pv.chat==='dm'?'zx_dms':'zx_gmsgs';
+  const arr=dmCache;
+  const path=GH_DM_PATH;
+  const key='zx_dms';
   try{ await ghWriteRecords(path,arr,key); }catch(e){ localStorage.setItem(key,JSON.stringify(arr)); }
   if(acc) acc.balance=cur+amount;
   logAct('packet_claim', '红包 ' + ((m.packet&&m.packet.name)||''), '领取 ¥' + Number(amount).toFixed(2));
@@ -8711,6 +8710,8 @@ function bootHide(){
 }
 
 async function bootLoadAll(){
+  // 群聊已下线：清掉历史本地缓存
+  try { localStorage.removeItem('zx_groups'); localStorage.removeItem('zx_gmsgs'); } catch(e){}
   const started = Date.now();
   if(!SB.ready){ try { await sbBoot(); } catch(e){} }
   bootSet(6, '账号数据', '正在从云端同步账号');
