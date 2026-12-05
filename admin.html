@@ -1945,9 +1945,9 @@ const ACCOUNTS = {
 };
 
 // 昵称覆盖态：上移到 ACCOUNTS 之后，避免首屏渲染先访问到 TDZ 变量
-let nameOverrides = {};
+var nameOverrides = {};
 let profileExtra = {};   // uid -> { gender, email }
-let nameLoaded = false;
+var nameLoaded = false;
 
 // 登录态
 function checkAuth(){
@@ -3071,8 +3071,8 @@ const GH_UPLOAD_DIR = 'dev-uploads/';
 const GH_POST_UPLOAD_DIR = 'post-uploads/';
 let devCache = [];
 let devLoaded = false;
-let devAuthCache = [];
-let devAuthLoaded = false;
+var devAuthCache = [];
+var devAuthLoaded = false;
 let currentDevView = false;
 
 async function loadDevAuth(force){
@@ -4562,8 +4562,8 @@ function staffTicketList(){ return ticketCloudCache.slice().concat(ticketData); 
 const GH_INTERACT_PATH = 'post-interact-records.json';
 let interactCache = [];
 let interactLoaded = false;
-let postsCache = [];
-let postsLoaded = false;
+var postsCache = [];
+var postsLoaded = false;
 let postsExpanded = {};
 
 async function loadInteractOnce(force){
@@ -5848,10 +5848,10 @@ const GH_EXCH_PATH = 'exchange-records.json';
 // ===== 社区授予铭牌（超级管理员 / 管理员 / 版主 / 开发者）=====
 const GH_PLATE_PATH = 'nameplate-records.json';
 const PLATE_OPTIONS = ['超级管理员', '管理员', '版主', '开发者'];
-let plateCache = [];
-let plateLoaded = false;
+var plateCache = [];
+var plateLoaded = false;
 async function loadPlates(force){
-  if(plateLoaded && !force) return plateCache;
+  if(plateLoaded && !force) return plateCache || [];
   try {
     const r = await ghGetRecords(GH_PLATE_PATH);
     plateCache = r.list || [];
@@ -5861,7 +5861,7 @@ async function loadPlates(force){
   return plateCache;
 }
 function getPlate(uid){
-  const p = plateCache.find(x => String(x.uid) === String(uid));
+  const p = (plateCache || []).find(x => String(x.uid) === String(uid));
   return p ? String(p.plate || '') : '';
 }
 function plateExpireDays(it){
@@ -5913,10 +5913,10 @@ function plateTag(uid){
   return '<span style=\'font-size:11px;padding:2px 7px;border-radius:5px;background:' + c + ';margin-left:4px\'>' + p + '</span>';
 }
 
-let shopCache = [];
-let shopLoaded = false;
-let exchCache = [];
-let exchLoaded = false;
+var shopCache = [];
+var shopLoaded = false;
+var exchCache = [];
+var exchLoaded = false;
 const SHOP_CATS = ['头像', '应用', '专属铭牌', '提现券'];
 async function loadShop(force){
   if(shopLoaded && !force) return shopCache;
@@ -6319,7 +6319,7 @@ async function openProfileFor(uid){
 // ===== 私信：后端 dm_messages 优先，旧 GitHub JSON 仅作历史只读 =====
 const GH_DM_PATH = 'dm-records.json';
 let dmPeer = null;      // null = 私信中心
-let dmCache = [];
+var dmCache = [];
 
 function myUid(){ return sessionStorage.getItem('zx_user') || ''; }
 function myName(){ const acc = ACCOUNTS[myUid()]; return acc ? acc.name : myUid(); }
@@ -6328,7 +6328,7 @@ function dmTime(ts){
   const p2 = n => String(n).padStart(2,'0');
   return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
 }
-let dmLoaded = false;
+var dmLoaded = false;
 
 function sbDmRowToM(r){
   const ts = r.created_at ? new Date(r.created_at).getTime() : 0;
@@ -7048,7 +7048,7 @@ async function renderShop(force){
       : 0;
     const icon = it.cat === '头像' ? '◍' : it.cat === '应用' ? '▣' : it.cat === '提现券' ? '¥' : '◆';
     const face = it.faceValue ? ' · 面额 ¥' + Number(it.faceValue).toFixed(2) : '';
-    const granted = it.grant && plateCache.some(x => String(x.uid) === String(me) && String(x.plate) === String(it.name));
+    const granted = it.grant && (plateCache || []).some(x => String(x.uid) === String(me) && String(x.plate) === String(it.name));
     const action = it.grant
       ? (granted
         ? '<div style="font-size:11px;color:#a78bfa;margin-top:5px">已授予</div>'
@@ -7282,7 +7282,7 @@ async function delAct(aid){
 
 // ===== 封禁（云端 user-bans.json，封号后真实无法登录） =====
 const GH_BAN_PATH = 'user-bans.json';
-let banCache = [];
+var banCache = [];
 async function loadBans(){
   try {
     const r = await ghGetRecords(GH_BAN_PATH);
