@@ -103,11 +103,18 @@
               <div class="send-input kbd-preview"><text>{{dmInput || '发送消息'}}</text></div>
               <text class="send-btn" onclick="sendDm">发送</text>
             </div>
+
+            <div class="cand-bar" if="{{kbdType === 'nine' && candidates.length > 0}}">
+              <text class="cand" for="{{candidates}}" onclick="pickCandidate" data-word="{{$item}}">{{$item}}</text>
+            </div>
+            <div class="cand-seq" if="{{kbdType === 'nine' && nineSeq}}"><text>编码 {{nineSeq}}</text></div>
+
             <div class="kbd-rows" for="{{kbdRows}}">
-              <div class="kbd-key" for="{{$item}}" onclick="pressKey" data-key="{{$item}}"><text>{{$item}}</text></div>
+              <div class="kbd-key" for="{{$item}}" onclick="onKey" data-key="{{$item}}"><text>{{$item}}</text></div>
             </div>
             <div class="kbd-fn-row">
               <text class="kbd-fn" onclick="kbdSpace">空格</text>
+              <text class="kbd-fn" if="{{kbdType === 'nine'}}" onclick="nineToDigits">数字</text>
               <text class="kbd-fn" onclick="kbdDelete">⌫ 删除</text>
             </div>
           </div>
@@ -255,6 +262,58 @@ function kbdRowsOf(type) {
   return KBD_LAYOUTS[type] || []
 }
 
+// ---------- T9 九键联想组词 ----------
+const T9_MAP = {
+  a: '2', b: '2', c: '2',
+  d: '3', e: '3', f: '3',
+  g: '4', h: '4', i: '4',
+  j: '5', k: '5', l: '5',
+  m: '6', n: '6', o: '6',
+  p: '7', q: '7', r: '7', s: '7',
+  t: '8', u: '8', v: '8',
+  w: '9', x: '9', y: '9', z: '9'
+}
+
+// 中文常用词：c 为拼音首字母对应的 T9 码
+const CN_T9 = [
+  { w: '你好', c: '64' }, { w: '你好吗', c: '646' }, { w: '在吗', c: '96' },
+  { w: '收到', c: '73' }, { w: '收到了', c: '735' }, { w: '好的', c: '43' },
+  { w: '谢谢', c: '99' }, { w: '多谢', c: '39' }, { w: '马上就来', c: '6755' },
+  { w: '再见', c: '95' }, { w: '晚安', c: '92' }, { w: '早安', c: '92' },
+  { w: '拜拜', c: '22' }, { w: '对不起', c: '327' }, { w: '没关系', c: '649' },
+  { w: '早上好', c: '974' }, { w: '晚上好', c: '974' }, { w: '明白', c: '62' },
+  { w: '可以', c: '59' }, { w: '不行', c: '29' }, { w: '等一下', c: '399' },
+  { w: '吃饭', c: '23' }, { w: '回家', c: '45' }, { w: '睡觉', c: '75' },
+  { w: '工作', c: '49' }, { w: '学习', c: '99' }, { w: '朋友', c: '79' },
+  { w: '开心', c: '59' }, { w: '请问', c: '79' }, { w: '为什么', c: '976' },
+  { w: '怎么样', c: '969' }, { w: '今天', c: '58' }, { w: '明天', c: '68' },
+  { w: '现在', c: '99' }, { w: '知道', c: '93' }, { w: '觉得', c: '53' },
+  { w: '喜欢', c: '94' }, { w: '抱歉', c: '27' }, { w: '没事', c: '67' },
+  { w: '哈哈', c: '44' }, { w: '嗯嗯', c: '36' }, { w: '打电话', c: '342' },
+  { w: '微信', c: '994' }, { w: '手机', c: '754' }, { w: '出门', c: '268' },
+  { w: '晚点', c: '936' }, { w: '休息', c: '997' }, { w: '加油', c: '592' },
+  { w: '辛苦', c: '954' }, { w: '同意', c: '894' }, { w: '拒绝', c: '558' },
+  { w: '考虑', c: '558' }, { w: '方便', c: '326' }, { w: '有空', c: '956' },
+  { w: '忙吗', c: '662' }, { w: '回来', c: '452' }, { w: '看到了', c: '535' }
+]
+
+const EN_WORDS = [
+  'hello', 'ok', 'hi', 'yes', 'no', 'good', 'morning', 'night',
+  'thanks', 'sorry', 'please', 'wait', 'home', 'work', 'love',
+  'friend', 'bye', 'hey', 'cool', 'nice', 'soon', 'now', 'later'
+]
+
+function enT9(word) {
+  return word.toLowerCase().split('').map(ch => T9_MAP[ch] || '').join('')
+}
+
+const T9_DICT = CN_T9.concat(EN_WORDS.map(w => ({ w, c: enT9(w) })))
+
+function t9Candidates(seq) {
+  if (!seq) return []
+  return T9_DICT.filter(it => it.c.indexOf(seq) === 0).slice(0, 8).map(it => it.w)
+}
+
 function firstChar(s) {
   const t = String(s == null ? '' : s)
   return t.charAt(0) || '友'
@@ -326,6 +385,8 @@ export default {
       { key: 'system', label: '系统输入法' }
     ],
     kbdRows: [],
+    nineSeq: '',
+    candidates: [],
 
     pollTimer: null
   },
@@ -639,6 +700,8 @@ export default {
     this.kbdRows = kbdRowsOf(t)
     const opt = this.kbdOptions.find(o => o.key === t)
     this.kbdLabel = opt ? opt.label : '系统输入法'
+    this.nineSeq = ''
+    this.candidates = []
   },
 
   openKbd() { this.meView = 'kbd' },
@@ -651,16 +714,43 @@ export default {
     store.set('hq_watch_kbd', key)
   },
 
-  pressKey(e) {
-    this.dmInput = String(this.dmInput || '') + e.data.key
+  onKey(e) {
+    const key = e.data.key
+    if (this.kbdType === 'nine') { this.pressNine(key) }
+    else { this.dmInput = String(this.dmInput || '') + key }
+  },
+
+  pressNine(digit) {
+    this.nineSeq = String(this.nineSeq || '') + digit
+    this.candidates = t9Candidates(this.nineSeq)
+  },
+
+  pickCandidate(e) {
+    const word = e.data.word
+    this.dmInput = String(this.dmInput || '') + word
+    this.nineSeq = ''
+    this.candidates = []
+  },
+
+  nineToDigits() {
+    if (this.nineSeq) this.dmInput = String(this.dmInput || '') + this.nineSeq
+    this.nineSeq = ''
+    this.candidates = []
   },
 
   kbdDelete() {
-    this.dmInput = String(this.dmInput || '').slice(0, -1)
+    if (this.nineSeq) {
+      this.nineSeq = this.nineSeq.slice(0, -1)
+      this.candidates = t9Candidates(this.nineSeq)
+    } else {
+      this.dmInput = String(this.dmInput || '').slice(0, -1)
+    }
   },
 
   kbdSpace() {
     this.dmInput = String(this.dmInput || '') + ' '
+    this.nineSeq = ''
+    this.candidates = []
   },
 
   openMeSet() {
@@ -988,4 +1078,17 @@ export default {
   padding: 10px 0;
   margin: 0 3px;
 }
+
+// 九键联想候选
+.cand-bar { flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.cand {
+  font-size: 12px;
+  color: #bfdbfe;
+  background-color: rgba(59, 130, 246, 0.16);
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin: 3px;
+}
+.cand-seq { margin-top: 4px; }
+.cand-seq text { font-size: 10px; color: #64748b; }
 </style>
