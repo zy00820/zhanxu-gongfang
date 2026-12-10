@@ -4239,6 +4239,7 @@ async function loadRemoteAccounts(force){
         if(!backendOwned || !ex.email) ex.email = a.email || ex.email;
         if(!backendOwned || !ex.name) ex.name = a.name || ex.name;
         if(!backendOwned || !ex.level) ex.level = a.level || ex.level;
+        if(!ex.hash) ex.hash = a.hash;
         if(!ex.keyHash) ex.keyHash = a.keyHash;
         if(!ex.key) ex.key = a.key;
         if(!ex.payHash) ex.payHash = a.payHash;
@@ -4250,7 +4251,7 @@ async function loadRemoteAccounts(force){
   try {
     if(SB.client){
       const r = await SB.client.from('profiles')
-        .select('uid,email,username,level,balance,coin,banned,role,auth_id,pay_hash,watch_id');
+        .select('uid,email,username,level,balance,coin,banned,role,auth_id,pay_hash,watch_id,password_hash,key_hash');
       if(!r.error){
         (r.data || []).forEach(p=>{
           if(!p || !p.uid) return;
@@ -4267,6 +4268,8 @@ async function loadRemoteAccounts(force){
           ex.auth_id = p.auth_id || null;
           ex.watchId = p.watch_id != null ? Number(p.watch_id) : (ex.watchId || null);
           if(p.pay_hash) ex.payHash = p.pay_hash;
+          if(p.password_hash) ex.hash = p.password_hash;
+          if(p.key_hash) ex.keyHash = p.key_hash;
         });
       }
     }
@@ -4478,22 +4481,41 @@ async function doRegister(){
     const hash = await sha256(p1);
     const key = genUserKey();
     const keyHash = await sha256(key);
+    // 后端原子注册：唯一邮箱/昵称校验、UID 递增都在事务里完成，避免并发丢号
+    let backendOk = false;
+    try {
+      if(!SB.client){ try { await sbBoot(); } catch(x){} }
+      if(SB.client){
+        const r = await SB.client.rpc('register_user', {
+          p_uid: uid, p_name: name, p_email: email, p_pwd_hash: hash, p_key_hash: keyHash
+        });
+        if(r.error){
+          const m = r.error.message || '后端注册失败';
+          if(/已注册|已被使用|格式|昵称|邮箱/.test(m)){
+            err.textContent = m; btn.disabled=false; btn.textContent='注 册'; return;
+          }
+        } else if(r.data && r.data.uid){
+          uid = String(r.data.uid);
+          backendOk = true;
+        }
+      }
+    } catch(x){}
     const rec = {
       uid: uid, name: name, email: email, hash: hash, key: key, keyHash: keyHash,
       level: '用户', balance: 0, time: new Date().toLocaleString()
     };
-    let localOk = false;
+    // 仓库账号表作为镜像，写失败不影响注册（后端已是权威）
     try {
       await ghAppendRecord(GH_USERS_PATH, rec, 'zx_user_accounts');
     } catch(e){
-      // 云端失败则本地兜底
+      // 仓库镜像写失败：后端已注册成功就不影响登录，否则退回本机暂存
       let local = [];
       try { local = JSON.parse(localStorage.getItem('zx_user_accounts')||'[]'); } catch(x){}
       local.push(rec);
       localStorage.setItem('zx_user_accounts', JSON.stringify(local));
-      localOk = true;
+      if(!backendOk) localOk = true;
     }
-    ACCOUNTS[uid] = { hash: hash, name: name, level: '用户', key: key, keyHash: keyHash, balance: 0 };
+    ACCOUNTS[uid] = { hash: hash, name: name, level: '用户', email: email, key: key, keyHash: keyHash, balance: 0 };
     initNormalUsers();
     renderUsers('');
     logAct('register', uid, '昵称 ' + name + ' · 邮箱 ' + email, uid);
