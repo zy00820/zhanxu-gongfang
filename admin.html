@@ -2484,6 +2484,9 @@ async function autoLogin(){
     let acc = ACCOUNTS[s.uid];
     if(!acc){ await loadRemoteAccounts(); acc = ACCOUNTS[s.uid]; }
     if(!acc){ localStorage.removeItem('zx_saved_login'); return; }
+    // 记住登录只对普通用户、且 7 天内有效；管理员与超管每次都要重新输密码
+    if(!s.ts || Date.now() - s.ts > 7*24*3600*1000){ localStorage.removeItem('zx_saved_login'); return; }
+    if(acc.level === '超级管理员' || acc.level === '管理员'){ localStorage.removeItem('zx_saved_login'); return; }
     await loadBans();
     if(isBanned(s.uid)){ localStorage.removeItem('zx_saved_login'); sessionStorage.removeItem('zx_user'); return; }
     sessionStorage.setItem('zx_user', s.uid);
@@ -4429,16 +4432,49 @@ async function doRegister(){
   if(p1 !== p2){ err.textContent = '两次输入的密码不一致'; reset(); return; }
   btn.textContent = '提交中…';
   try {
+    // 注册必须从干净会话开始，避免沿用上一个人的登录身份
+    const prevUid = myUid();
+    if(prevUid){
+      try { if(SB && SB.client && SB.session) await SB.client.auth.signOut(); } catch(x){}
+      SB.session = null;
+      sessionStorage.removeItem('zx_user');
+      localStorage.removeItem('zx_saved_login');
+      _roleProbeDone = null;
+    }
     await loadRemoteAccounts();
     // 昵称查重
     const dup = Object.values(ACCOUNTS).some(a=>a.name === name);
     if(dup){ err.textContent = '该昵称已被使用，请换一个'; btn.disabled=false; btn.textContent='注 册'; return; }
     let remoteList = [];
     try { remoteList = JSON.parse(localStorage.getItem('zx_user_accounts')||'[]'); } catch(x){}
-    if(remoteList.some(a=>a.email === email)){
-      err.textContent = '该邮箱已注册，请更换邮箱'; btn.disabled=false; btn.textContent='注 册'; return;
+    const mailLower = String(email).toLowerCase();
+    let mailTaken = remoteList.some(a=>String(a.email||'').toLowerCase() === mailLower);
+    if(!mailTaken){
+      mailTaken = Object.keys(ACCOUNTS).some(k=>String((ACCOUNTS[k]||{}).email||'').toLowerCase() === mailLower);
     }
-    const uid = nextUid();
+    if(!mailTaken && SB.client){
+      try {
+        const q = await SB.client.from('profiles').select('uid').ilike('email', mailLower).limit(1);
+        if(!q.error && q.data && q.data.length) mailTaken = true;
+      } catch(x){}
+    }
+    if(mailTaken){
+      err.textContent = '该邮箱已注册，请更换邮箱或直接用该邮箱登录';
+      btn.disabled=false; btn.textContent='注 册'; return;
+    }
+    // UID 分配：跳过本地与后端已占用的号，避免撞号后被触发器挂到旧资料上
+    let uid = nextUid();
+    for(let i=0;i<50;i++){
+      let taken = !!ACCOUNTS[uid] || remoteList.some(a=>String(a.uid)===String(uid));
+      if(!taken && SB.client){
+        try {
+          const q = await SB.client.from('profiles').select('uid').eq('uid', uid).limit(1);
+          if(!q.error && q.data && q.data.length) taken = true;
+        } catch(x){}
+      }
+      if(!taken) break;
+      uid = String(parseInt(uid,10) + 1);
+    }
     const hash = await sha256(p1);
     const key = genUserKey();
     const keyHash = await sha256(key);
@@ -4460,7 +4496,7 @@ async function doRegister(){
     ACCOUNTS[uid] = { hash: hash, name: name, level: '用户', key: key, keyHash: keyHash, balance: 0 };
     initNormalUsers();
     renderUsers('');
-    logAct('register', uid, '昵称 ' + name + ' · 邮箱 ' + email);
+    logAct('register', uid, '昵称 ' + name + ' · 邮箱 ' + email, uid);
     localStorage.removeItem('zx_email_code');
     document.getElementById('regName').value = '';
     document.getElementById('regEmail').value = '';
@@ -8203,9 +8239,9 @@ function auditFlush(){
   const q = _auditQueue.splice(0, _auditQueue.length);
   q.forEach(row=>{ try{ SB.client.from('audit_logs').insert(row).then(()=>{}).catch(()=>{}); }catch(e){} });
 }
-function logAct(action, target, detail){
+function logAct(action, target, detail, actor){
   try{
-    const me = myUid() || 'anon';
+    const me = String(actor || myUid() || 'anon');
     const row = {
       uid: String(me),
       username: String(((ACCOUNTS[me]||{}).name) || me),
