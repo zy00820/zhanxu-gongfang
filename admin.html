@@ -2094,7 +2094,7 @@ async function showApp(u){
   let needBoot = false;
   try { needBoot = !sessionStorage.getItem('zx_booted'); } catch(e){ needBoot = true; }
   if(needBoot) bootShow();
-  try { await loadNameOverrides(); } catch(e){}
+  try { await withTimeout(loadNameOverrides(), 6000, '昵称表').catch(function(){}); } catch(e){}
   const acc = ACCOUNTS[u] || { name: String(u), level: '用户', balance: 0 };
   const accName = String(acc.name || u);
   // 顶部栏动态渲染用户
@@ -2465,18 +2465,26 @@ async function doLogin(){
     let u = raw;
     if(loginMode === 'mail'){
       if(!isValidEmail(raw)){ err.textContent = '邮箱格式不正确'; return; }
-      await withTimeout(loadRemoteAccounts(), 10000, '账号加载').catch(function(){});
-      const found = await withTimeout(findUidByEmail(raw), 8000, '邮箱查找').catch(function(){ return null; });
-      if(!found){ err.textContent = '该邮箱未绑定账号，请改用账号登录'; return; }
+      await withTimeout(loadRemoteAccounts(), 6000, '账号加载').catch(function(){});
+      const found = await withTimeout(findUidByEmail(raw), 6000, '邮箱查找').catch(function(){ return null; });
+      if(!found){
+        err.textContent = Object.keys(ACCOUNTS).length ? '该邮箱未绑定账号，请改用账号登录' : '网络异常，账号数据没加载成功，请检查网络后再试';
+        return;
+      }
       u = found;
     }
-    await withTimeout(loadRemoteAccounts(), 10000, '账号加载').catch(function(){});
+    const hadData = Object.keys(ACCOUNTS).length > 0;
+    let netFail = false;
+    await withTimeout(loadRemoteAccounts(), 6000, '账号加载').catch(function(){ netFail = true; });
     let acc = ACCOUNTS[u];
-    if(!acc){
-      await withTimeout(loadRemoteAccounts(true), 10000, '账号加载').catch(function(){});
+    if(!acc && hadData){
+      await withTimeout(loadRemoteAccounts(true), 6000, '账号加载').catch(function(){ netFail = true; });
       acc = ACCOUNTS[u];
     }
-    if(!acc){ err.textContent = '账号或密码错误'; return; }
+    if(!acc){
+      err.textContent = netFail ? '网络异常，账号数据没加载成功，请检查网络后再试' : '账号或密码错误';
+      return;
+    }
     const h = await sha256(p);
     if(h !== acc.hash){ logAct('login_fail', u, '密码错误'); err.textContent = '账号或密码错误'; return; }
     await withTimeout(loadBans(), 8000, '封禁列表').catch(function(){});
@@ -2485,9 +2493,13 @@ async function doLogin(){
     err.textContent = '';
     try { localStorage.setItem('zx_saved_login', JSON.stringify({ uid: u, ts: Date.now() })); } catch(e){}
     logAct('login', u, '账号密码登录成功');
-    // 绑定 Supabase 会话放到后台，最多等 2.5 秒，不能让登录页一直卡着
+    // 绑定 Supabase 会话放到后台，最多等 1.2 秒，不能让登录页一直卡着
     const bind = sbWaitAndBind(u, (ACCOUNTS[u] || {}).email, p).catch(function(){});
-    await Promise.race([bind, new Promise(function(r){ setTimeout(r, 2500); })]);
+    await Promise.race([bind, new Promise(function(r){ setTimeout(r, 1200); })]);
+    // 校验已通过：先恢复按钮状态，再进应用（showApp 内部还会拉数据，不能让它拖住 _loginBusy）
+    clearTimeout(_loginBusyTimer); _loginBusyTimer = null;
+    _loginBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = oldTxt || '登 录'; btn.style.opacity = ''; }
     await showApp(u);
   } catch(e){
     const msg = (e && e.message) ? e.message : String(e);
@@ -7884,7 +7896,7 @@ function displayName(uid, fallback){
 async function loadNameOverrides(force){
   if(nameLoaded && !force) return nameOverrides;
   try {
-    const r = await ghGetRecords(GH_NAME_PATH);
+    const r = await withTimeout(ghGetRecords(GH_NAME_PATH), 6000, '昵称表');
     nameOverrides = {};
     profileExtra = {};
     (r.list || []).slice().sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(x=>{
