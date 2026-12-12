@@ -1,8 +1,8 @@
 {
   "package": "com.hengqing.watchchat",
   "name": "腕上畅聊",
-  "versionName": "1.2.7",
-  "versionCode": 127,
+  "versionName": "1.2.8",
+  "versionCode": 128,
   "minPlatformVersion": 1070,
   "icon": "/assets/images/icon.png",
   "features": [

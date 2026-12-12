@@ -404,7 +404,7 @@ option{background:#fff;color:#1f2937}
       </div>
       <button class="btn-login" onclick="openQrGenerate()" style="margin-top:12px;background:linear-gradient(135deg,#60a5fa,#a78bfa)">生成二维码登录</button>
       <div style="margin-top:16px;padding:12px;background:rgba(115,184,255,0.06);border-radius:10px;border:1px solid rgba(115,184,255,0.12)">
-        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.2 更新</div>
+        <div style="font-size:12px;color:#2563eb;font-weight:600;margin-bottom:6px">v1.3.3 更新</div>
         <div style="font-size:11px;color:#6b7280;line-height:1.7">· 群聊模块已整体移除，仅保留私信与腕上畅聊<br>· 登录失败会显示具体原因，不再只有「网络异常」</div>
       </div>
     </div>
@@ -623,7 +623,7 @@ option{background:#fff;color:#1f2937}
         <span style="font-size:14px;color:#1f2937">关于恒擎云</span>
         <span style="display:flex;align-items:center;gap:5px">
           <span style="font-size:10px;color:#6b7280">点击3次即可查看更新日志</span>
-          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.2</span>
+          <span id="settingsVersion" style="font-size:12px;color:#6b7280">v1.3.3</span>
         </span>
       </div>
       <button onclick="closeSettings();doLogout()" style="width:100%;margin-top:16px;padding:13px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer">退出登录</button>
@@ -1358,7 +1358,7 @@ option{background:#fff;color:#1f2937}
             <div style="font-size:11px;color:#6b7280;margin-top:3px">设置 · 连点版本号 3 次进入</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.2</span>
+            <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:rgba(115,184,255,0.15);color:#2563eb">v1.3.3</span>
             <button onclick="closeChangelog()" style="padding:7px 12px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#6b7280;font-size:12px;cursor:pointer">返回</button>
           </div>
         </div>
@@ -2252,11 +2252,11 @@ async function followUser(targetUid){
   if(String(me) === String(targetUid)){ toastMsg('不能关注自己'); return false; }
   await loadSocial();
   if(isFollowing(me, targetUid)){ toastMsg('已关注该用户'); return false; }
-  socialCache.push({ type:'follow', from:String(me), to:String(targetUid), ts:Date.now(), time: dmTime(Date.now()) });
-  let ok = true;
-  try { await ghWriteRecords(GH_SOCIAL_PATH, socialCache, 'zx_social'); }
-  catch(e){ ok = false; localStorage.setItem('zx_social', JSON.stringify(socialCache)); }
-  toastMsg(ok ? '已关注，粉丝数已同步' : '网络异常，关注已先存本地');
+  const rec = { type:'follow', from:String(me), to:String(targetUid), ts:Date.now(), time: dmTime(Date.now()) };
+  try { await ghWriteRecords(GH_SOCIAL_PATH, socialCache.concat([rec]), 'zx_social'); }
+  catch(e){ writeFail('关注', e); return false; }
+  socialCache.push(rec);
+  toastMsg('已关注，粉丝数已同步');
   return true;
 }
 function initStaffData(){
@@ -2309,6 +2309,14 @@ async function delStaff(idx){
   staffData.splice(idx,1);
   window._staffRender();
   toastMsg('已删除');
+}
+// 写操作失败统一口径：明确失败，不做本地伪造成功
+function errBrief(e){
+  const raw = (e && (e.message || e.errMsg || e.error)) || String(e || '网络异常');
+  return String(raw).slice(0, 60);
+}
+function writeFail(label, e){
+  toastMsg(label + '失败：' + errBrief(e) + '（未保存，请重试）');
 }
 function toastMsg(txt){
   const t=document.getElementById('toast');
@@ -2960,13 +2968,9 @@ async function superEditBalance(uid){
   let cloudOk = false;
   // 后端：admin_set_balance RPC 校验超管身份、置值并写差额台账
   const res = await sbAdminSetBalance(uid, n, 'admin_adjust');
-  if(res){
-    newBal = Number(res.balance != null ? res.balance : n);
-    cloudOk = true;
-  } else {
-    // 后端不可用时旧 JSON 兜底
-    await writeWallet(uid, n);
-  }
+  if(!res){ toastMsg('余额调整失败：后端未响应，金额未修改'); return; }
+  newBal = Number(res.balance != null ? res.balance : n);
+  cloudOk = true;
   if(ACCOUNTS[uid]) ACCOUNTS[uid].balance = newBal;
   const st = staffData.find(x=>String(x.uid)===String(uid));
   if(st) st.balance = newBal;
@@ -2975,8 +2979,8 @@ async function superEditBalance(uid){
   try { renderStaff(ACCOUNTS[myUid()]); } catch(e){}
   try { renderUsers(window._userSearchKw || ''); } catch(e){}
   if(String(uid) === String(myUid())){ const el = document.getElementById('myBalance'); if(el) el.textContent = '¥' + newBal.toFixed(2); }
-  logAct('admin_balance', (acc.name||uid) + ' 余额调整为 ¥' + newBal.toFixed(2), cloudOk ? '云端' : '本地兜底');
-  toastMsg(cloudOk ? '金额已更新并云端同步' : '网络异常，金额已先存本地');
+  logAct('admin_balance', (acc.name||uid) + ' 余额调整为 ¥' + newBal.toFixed(2), '云端');
+  toastMsg('金额已更新并云端同步');
 }
 async function superEditCoin(uid){
   if(!currentIsSuper){ toastMsg('仅超级管理员可操作'); return; }
@@ -3074,9 +3078,10 @@ async function downloadDevItem(id){
 async function bumpDevDownload(id){
   const x = devCache.find(y=>String(y.id)===String(id));
   if(!x) return;
-  x.dl = (parseInt(x.dl, 10) || 0) + 1;
+  const prevDl = parseInt(x.dl, 10) || 0;
+  x.dl = prevDl + 1;
   try { await ghWriteRecords(GH_DEV_PATH, devCache, 'zx_dev_records'); }
-  catch(e){ localStorage.setItem('zx_dev_records', JSON.stringify(devCache)); }
+  catch(e){ x.dl = prevDl; }
   try { renderAppCenter(); } catch(e){}
   try { renderMyApps(); } catch(e){}
 }
@@ -3469,10 +3474,10 @@ async function submitDevItem(){
                   by: String(me), byName: acc.name || '',
                   hidden: manuallyAdded || hiddenByType,
                   status: '待审核', time: dmTime(Date.now()), ts: Date.now() };
+    try { await ghWriteRecords(GH_DEV_PATH, devCache.concat([rec]), 'zx_dev_records'); }
+    catch(e){ hideUploadProgress('devIconProgress'); writeFail('创建应用', e); return; }
     devCache.push(rec);
     devLoaded = true;
-    try { await ghWriteRecords(GH_DEV_PATH, devCache, 'zx_dev_records'); }
-    catch(e){ localStorage.setItem('zx_dev_records', JSON.stringify(devCache)); }
     document.getElementById('devName').value = '';
     document.getElementById('devVersion').value = '';
     document.getElementById('devDesc').value = '';
@@ -3511,10 +3516,11 @@ async function saveDevEdit(){
   const desc = document.getElementById('editDesc').value.trim().slice(0, 600);
   const category = document.getElementById('editCategory').value;
   if(!name){ toastMsg('请填写作品名称'); return; }
+  const prev = { type: item.type, name: item.name, version: item.version, desc: item.desc, category: item.category, hidden: item.hidden };
   item.type = type; item.name = name; item.version = version; item.desc = desc; item.category = category;
   item.hidden = item.hidden || (type === '表盘' || category === '表盘');
   try { await ghWriteRecords(GH_DEV_PATH, devCache, 'zx_dev_records'); }
-  catch(e){ localStorage.setItem('zx_dev_records', JSON.stringify(devCache)); }
+  catch(e){ Object.assign(item, prev); writeFail('保存应用信息', e); return; }
   toastMsg('应用信息已保存');
   renderDevCenter();
   goDevPage('manage');
@@ -3553,7 +3559,12 @@ async function uploadDevPackage(){
     item.ts = Date.now();
     item.time = dmTime(Date.now());
     try { await ghWriteRecords(GH_DEV_PATH, devCache, 'zx_dev_records'); }
-    catch(e){ localStorage.setItem('zx_dev_records', JSON.stringify(devCache)); }
+    catch(e){
+      item.path = ''; item.url = ''; item.status = '待审核';
+      hideUploadProgress('pkgUploadProgress');
+      writeFail('保存安装包信息', e);
+      return;
+    }
     fileInput.value = '';
     hideUploadProgress('pkgUploadProgress');
     toastMsg('安装包已上传，等待审核');
@@ -3577,10 +3588,11 @@ async function setDevStatus(id, status){
     const ok = await glassConfirm('审核通过', '确认上架「' + item.name + '」？');
     if(!ok) return;
   }
+  const prevStatus = item.status, prevReason = item.reason;
   item.status = status;
   if(reason) item.reason = reason;
   try { await ghWriteRecords(GH_DEV_PATH, devCache, 'zx_dev_records'); }
-  catch(e){ localStorage.setItem('zx_dev_records', JSON.stringify(devCache)); }
+  catch(e){ item.status = prevStatus; item.reason = prevReason; writeFail('审核操作', e); return; }
   toastMsg(status === '已通过' ? '已通过并上架' : '已拒绝');
   renderDevCenter();
 }
@@ -3666,7 +3678,7 @@ async function submitFeedback(){
     time: new Date().toLocaleString(), ts: Date.now(), status: '待处理'
   };
   try { await ghAppendRecord(GH_FEEDBACK_PATH, rec, 'zx_feedback_records'); }
-  catch(e){ const l = JSON.parse(localStorage.getItem('zx_feedback_records')||'[]'); l.push(rec); localStorage.setItem('zx_feedback_records', JSON.stringify(l)); }
+  catch(e){ writeFail('提交反馈', e); return; }
   logAct('feedback_submit', '反馈', String((rec&&rec.content)||'').slice(0,60));
   closeFeedback(); toastMsg('反馈已提交，感谢你的建议');
 }
@@ -3738,7 +3750,7 @@ async function submitDevApply(){
     time: new Date().toLocaleString(), ts: Date.now(), status: '待审核'
   };
   try { await ghAppendRecord(GH_DEV_APPLY_PATH, rec, 'zx_dev_apply_records'); }
-  catch(e){ const l = JSON.parse(localStorage.getItem('zx_dev_apply_records')||'[]'); l.push(rec); localStorage.setItem('zx_dev_apply_records', JSON.stringify(l)); }
+  catch(e){ writeFail('提交开发者申请', e); return; }
   closeDevApply(); toastMsg('申请已提交，等待超管审核');
 }
 async function renderDevApply(force){
@@ -4094,12 +4106,8 @@ async function wdNext(){
       closeWithdraw();
       toastMsg('提现申请已云端同步，换设备也可解析');
     } catch(e){
-      // 云端失败时退回本地，至少不丢
-      const local = loadLocalRecords();
-      local.push(rec);
-      localStorage.setItem('zx_wd_records', JSON.stringify(local));
-      closeWithdraw();
-      toastMsg('网络异常，已先存本地，联网后需重新提交');
+      writeFail('提交提现申请', e);
+      return;
     }
   }
 }
@@ -4194,9 +4202,8 @@ async function rpNext(){
     try {
       await ghAppendRecord(GH_REPORT_PATH, rec, 'zx_report_records');
     } catch(e){
-      const local = JSON.parse(localStorage.getItem('zx_report_records')||'[]');
-      local.push(rec);
-      localStorage.setItem('zx_report_records', JSON.stringify(local));
+      writeFail('提交举报', e);
+      return;
     }
     rpStep = 3; rpShow();
   } else {
@@ -4534,12 +4541,15 @@ async function doRegister(){
           if(/已注册|已被使用|格式|昵称|邮箱/.test(m)){
             err.textContent = m; btn.disabled=false; btn.textContent='注 册'; return;
           }
+          err.textContent = '注册失败：' + m;
+          return;
         } else if(r.data && r.data.uid){
           uid = String(r.data.uid);
           backendOk = true;
         }
       }
-    } catch(x){}
+    } catch(x){ err.textContent = '注册失败：' + ((x && x.message) || '账号服务不可用'); return; }
+    if(!backendOk){ err.textContent = '注册失败：账号服务不可用，请稍后重试'; return; }
     const rec = {
       uid: uid, name: name, email: email, hash: hash, key: key, keyHash: keyHash,
       level: '用户', balance: 0, time: new Date().toLocaleString()
@@ -4548,12 +4558,7 @@ async function doRegister(){
     try {
       await ghAppendRecord(GH_USERS_PATH, rec, 'zx_user_accounts');
     } catch(e){
-      // 仓库镜像写失败：后端已注册成功就不影响登录，否则退回本机暂存
-      let local = [];
-      try { local = JSON.parse(localStorage.getItem('zx_user_accounts')||'[]'); } catch(x){}
-      local.push(rec);
-      localStorage.setItem('zx_user_accounts', JSON.stringify(local));
-      if(!backendOk) localOk = true;
+      // 后端已写入成功，仓库只是镜像：镜像失败不提示、不落本地假账号
     }
     ACCOUNTS[uid] = { hash: hash, name: name, level: '用户', email: email, key: key, keyHash: keyHash, balance: 0 };
     initNormalUsers();
@@ -4697,6 +4702,7 @@ async function toggleLike(pid){
   if(!me){ toastMsg('请先登录'); return; }
   await loadInteractOnce();
   const idx = interactCache.findIndex(x => x.pid === pid && x.type === 'like' && x.uid === me);
+  const before = interactCache.slice();
   let sbOk = true;
   if(idx >= 0){
     interactCache.splice(idx,1);
@@ -4706,11 +4712,16 @@ async function toggleLike(pid){
     interactCache.push(rec);
     sbOk = await sbInsertInteraction(rec);
   }
-  const ok = sbOk || await saveInteract();
+  if(!sbOk){
+    interactCache = before;
+    writeFail('点赞', new Error(SB.err || '后端未确认'));
+    renderPosts(postsCache);
+    refreshIfDetail();
+    return;
+  }
   renderPosts(postsCache);
   refreshIfDetail();
-  if(!sbOk) toastMsg('网络异常，点赞状态已先存本地');
-  else toastMsg(idx >= 0 ? '已取消点赞' : '已点赞');
+  toastMsg(idx >= 0 ? '已取消点赞' : '已点赞');
 }
 async function toggleComments(pid){
   postsExpanded[pid] = !postsExpanded[pid];
@@ -4726,14 +4737,17 @@ async function addComment(pid){
   if(!text){ toastMsg('请输入评论内容'); return; }
   await loadInteractOnce();
   const rec = { pid: pid, type: 'comment', uid: me, name: (ACCOUNTS[me]||{}).name || me, text: text, ts: Date.now(), time: dmTime(Date.now()) };
-  interactCache.push(rec);
   const sbOk = await sbInsertInteraction(rec);
-  const ok = sbOk || await saveInteract();
+  if(!sbOk){
+    writeFail('发布评论', new Error(SB.err || '后端未确认'));
+    return;
+  }
+  interactCache.push(rec);
   inp.value = '';
   postsExpanded[pid] = true;
   renderPosts(postsCache);
   refreshIfDetail();
-  toastMsg(ok ? '评论已发布并云端同步' : '网络异常，评论已先存本地');
+  toastMsg('评论已发布并云端同步');
 }
 async function deleteCommentById(id, pid, uid, ts, event){
   if(event) event.stopPropagation();
@@ -5249,12 +5263,12 @@ async function toggleLotteryJoin(pid){
   await loadInteractOnce();
   if(iJoinedLottery(pid)){ toastMsg('已参与抽奖，不可退出'); return; }
   const rec = { pid: pid, type: 'lottery', uid: me, name: (ACCOUNTS[me]||{}).name || me, ts: Date.now(), time: dmTime(Date.now()) };
-  interactCache.push(rec);
   const sbOk = await sbInsertInteraction(rec);
-  const ok = sbOk || await saveInteract();
+  if(!sbOk){ writeFail('参与抽奖', new Error(SB.err || '后端未确认')); return; }
+  interactCache.push(rec);
   renderPosts(postsCache);
   refreshIfDetail();
-  toastMsg(ok ? '已参与抽奖' : '网络异常，参与状态已先存本地');
+  toastMsg('已参与抽奖');
 }
 async function checkLotteries(){
   if(!postsCache || !postsCache.length) return;
@@ -5539,14 +5553,14 @@ async function submitTicket(){
   try { sbOk = await sbSubmitTicket(rec); } catch(e){ sbOk = false; }
   if(!sbOk){
     try { await ghAppendRecord(GH_TICKET_PATH, rec, 'zx_ticket_records'); }
-    catch(e){ const l = JSON.parse(localStorage.getItem('zx_ticket_records')||'[]'); l.push(rec); localStorage.setItem('zx_ticket_records', JSON.stringify(l)); ticketCloudCache.push(rec); ticketCloudLoaded = true; }
+    catch(e){ writeFail('提交工单', e); return; }
   }
   document.getElementById('tkTitle').value = '';
   document.getElementById('tkContent').value = '';
   document.getElementById('tkContact').value = '';
   err.textContent = '';
   logAct('ticket_submit', '工单 ' + rec.id, category + ' · ' + title);
-  toastMsg(sbOk ? '工单已提交，已写入后端' : '工单已提交，工作人员会尽快处理');
+  toastMsg(sbOk ? '工单已提交，已写入后端' : '工单已提交（备用通道），工作人员会尽快处理');
   ticketCloudLoaded = false;
   await renderMyTickets();
 }
@@ -5571,6 +5585,16 @@ async function renderMyTickets(){
 // ===== 更新日志 =====
 function renderChangelog(){
   const logs = [
+    { ver: 'v1.3.3', date: '2026-12-12', items: [
+      '全面取消「网络失败本地兜底」：所有写操作改为后端确认才算成功',
+      '失败时明确提示「XX失败：原因（未保存，请重试）」，界面不再显示已完成的假状态',
+      '覆盖范围：关注、改余额、反馈、开发者申请、提现、举报、工单、私信、活动报名、通知发布、商城上架与兑换、个人信息、昵称、点赞、评论、抽奖签到、注册、创建与编辑应用、上传安装包、审核、下载计数、红包发送与领取、参与抽奖、设置支付密码',
+      '红包发送在后端未确认时不扣余额、不写入会话，避免出现「本地已领/已发」的虚假记录',
+      '红包已由后端开出但会话消息落库失败时，如实提示消息未同步，不再伪造一条本地消息',
+      '手表端同步调整：发送失败只在输入框上方显示错误并保留原文，不再往会话中插入失败气泡',
+      '手表端版本 1.2.8（versionCode 128）',
+      '关注/点赞/参与抽奖失败会回滚界面状态，不会留下点过但没写进后端的高亮'
+    ] },
     { ver: 'v1.3.2', date: '2026-12-06', items: [
       '积分商城「专属铭牌」新增四款：超级管理员、管理员、版主、开发者',
       '四款铭牌为社区授予制，商城内标注「由社区授予」，不可用积分兑换',
@@ -6193,12 +6217,7 @@ async function drawCheckinLottery(){
   };
   try {
     await ghAppendRecord(GH_CHECKIN_PATH, rec, 'zx_checkin_all');
-  } catch(e){
-    let local = [];
-    try { local = JSON.parse(localStorage.getItem('zx_checkin_all')||'[]'); } catch(x){ local = []; }
-    local.push(rec);
-    localStorage.setItem('zx_checkin_all', JSON.stringify(local));
-  }
+  } catch(e){ writeFail('签到抽奖', e); return; }
   await syncCheckin(uid);
   renderShop();
   toastMsg('抽奖成功：' + win.label);
@@ -6276,12 +6295,7 @@ async function drawAdLottery(){
   };
   try {
     await ghAppendRecord(GH_CHECKIN_PATH, rec, 'zx_checkin_all');
-  } catch(e){
-    let local = [];
-    try { local = JSON.parse(localStorage.getItem('zx_checkin_all')||'[]'); } catch(x){ local = []; }
-    local.push(rec);
-    localStorage.setItem('zx_checkin_all', JSON.stringify(local));
-  }
+  } catch(e){ writeFail('广告抽奖', e); return; }
   await syncCheckin(uid);
   renderShop();
   toastMsg('广告抽奖成功：' + win.label);
@@ -6321,13 +6335,7 @@ async function doCheckin(){
     await ghAppendRecord(GH_CHECKIN_PATH, rec, 'zx_checkin_all');
     toastMsg('签到成功 +' + CHECKIN_COIN + ' 金币 +' + CHECKIN_EXP + ' 经验');
   renderShop();
-  } catch(e){
-    let local = [];
-    try { local = JSON.parse(localStorage.getItem('zx_checkin_all')||'[]'); } catch(x){}
-    local.push(rec);
-    localStorage.setItem('zx_checkin_all', JSON.stringify(local));
-    toastMsg('网络异常，签到已先存本地');
-  }
+  } catch(e){ writeFail('签到', e); return; }
   await syncCheckin(uid);
 }
 function openProfile(){ openProfileFor(sessionStorage.getItem('zx_user')); }
@@ -6850,8 +6858,8 @@ async function persistNickname(me, name){
   }
   try{
     await ghAppendRecord(GH_NAME_PATH, { uid:me, name, time:dmTime(Date.now()), ts:Date.now() }, 'zx_names');
-  }catch(e){}
-  return 'local';
+    return 'local';
+  }catch(e){ return 'fail'; }
 }
 async function saveWatchNick(){
   const me = myUid();
@@ -6862,6 +6870,7 @@ async function saveWatchNick(){
   const dup = Object.keys(ACCOUNTS).some(uid => uid !== me && ACCOUNTS[uid].name === name);
   if(dup){ toastMsg('该昵称已被使用'); return; }
   const where = await persistNickname(me, name);
+  if(where === 'fail'){ writeFail('修改昵称', new Error('云端与备用通道都未写入')); return; }
   nameOverrides[me] = name; nameLoaded = true;
   localStorage.setItem('zx_names', JSON.stringify(nameOverrides));
   if(ACCOUNTS[me]) ACCOUNTS[me].name = name;
@@ -6869,7 +6878,7 @@ async function saveWatchNick(){
   const un = document.getElementById('unameText'); if(un) un.textContent = name;
   initNormalUsers(); renderUsers(window._userSearchKw || ''); renderStaff(ACCOUNTS[me]);
   renderMePage(); renderDmCenterPage(true);
-  toastMsg(where === 'cloud' ? '昵称已更新并写入后端' : '昵称已更新，本地兜底保存');
+  toastMsg(where === 'cloud' ? '昵称已更新并写入后端' : '昵称已更新（备用通道）');
 }
 async function clearAllDm(){
   if(!needBind('清除聊天记录')) return;
@@ -6962,12 +6971,11 @@ async function submitDm(){
       dmCache.push(rec);
       dmLoaded = true;
       logAct('dm_send', '私信给 ' + dmPeer, text.slice(0,60));
-      toastMsg('已发送，本地兜底保存');
+      toastMsg('私信已发送（备用通道）');
     } catch(e){
-      dmCache.push(rec);
-      dmLoaded = true;
-      localStorage.setItem('zx_dms', JSON.stringify(dmCache));
-      toastMsg('网络异常，已先存本地');
+      if(input) input.value = text;
+      writeFail('发送私信', e);
+      return;
     }
   }
   openDm(dmPeer);
@@ -7092,10 +7100,10 @@ async function saveNotice(){
   const acc = ACCOUNTS[myUid()] || {};
   const rec = { id: 'NT' + Date.now(), title: title, content: content, targets: targets,
                 from: String(myUid()), fromName: acc.name || '', time: dmTime(Date.now()), ts: Date.now() };
+  try { await ghWriteRecords(GH_NOTICE_PATH, noticeCache.concat([rec]), 'zx_notices'); }
+  catch(e){ writeFail('发布通知', e); return; }
   noticeCache.push(rec);
   noticeLoaded = true;
-  try { await ghWriteRecords(GH_NOTICE_PATH, noticeCache, 'zx_notices'); }
-  catch(e){ localStorage.setItem('zx_notices', JSON.stringify(noticeCache)); toastMsg('网络异常，通知已先存本地'); }
   closeNoticeForm();
   toastMsg(targets[0] === 'all' ? '已发布给全体人员' : ('已发布给 ' + targets.length + ' 位接收人'));
   renderNotices();
@@ -7200,10 +7208,10 @@ async function saveShopItem(){
   }
   const faceValue = cat === '提现券' ? Number(document.getElementById('shopValue').value) : null;
   const rec = { id: 'SHOP' + Date.now(), cat: cat, name: name, desc: desc, price: price, faceValue: isNaN(faceValue) ? null : faceValue, by: myUid(), time: dmTime(Date.now()), ts: Date.now() };
+  try { await ghWriteRecords(GH_SHOP_PATH, shopCache.concat([rec]), 'zx_shop'); }
+  catch(e){ writeFail('上架商品', e); return; }
   shopCache.push(rec);
   shopLoaded = true;
-  try { await ghWriteRecords(GH_SHOP_PATH, shopCache, 'zx_shop'); }
-  catch(e){ localStorage.setItem('zx_shop', JSON.stringify(shopCache)); }
   closeShopForm();
   currentShopCat = cat;
   document.querySelectorAll('.shop-tab').forEach(b=>{
@@ -7240,10 +7248,10 @@ async function redeemShop(id){
   if(!ok) return;
   const purchaseId = 'EXCH' + Date.now() + Math.floor(Math.random() * 1000);
   const rec = { uid: me, purchaseId: purchaseId, id: it.id, name: it.name, cat: it.cat, price: Number(it.price)||0, faceValue: it.faceValue || null, time: dmTime(Date.now()), ts: Date.now() };
+  try { await ghWriteRecords(GH_EXCH_PATH, exchCache.concat([rec]), 'zx_exch'); }
+  catch(e){ writeFail('兑换', e); return; }
   exchCache.push(rec);
   exchLoaded = true;
-  try { await ghWriteRecords(GH_EXCH_PATH, exchCache, 'zx_exch'); }
-  catch(e){ localStorage.setItem('zx_exch', JSON.stringify(exchCache)); }
   await syncCheckin(me);
   toastMsg(isVoucher ? '购买成功，「' + it.name + '」可在提现时使用' : '兑换成功，「' + it.name + '」已记录，剩余 ' + (getUserStats(me).coin||0) + ' 积分');
   renderShop();
@@ -7309,11 +7317,7 @@ async function activitySignup(aid){
     const acc = ACCOUNTS[me] || {};
     const rec = { aid: aid, title: act.title, uid: me, name: acc.name || me, time: dmTime(Date.now()), ts: Date.now() };
     try { await ghAppendRecord(GH_SIGN_PATH, rec, 'zx_act_signs'); toastMsg('报名成功，已云端记录'); }
-    catch(e){
-      let local = []; try { local = JSON.parse(localStorage.getItem('zx_act_signs')||'[]'); } catch(x){}
-      local.push(rec); localStorage.setItem('zx_act_signs', JSON.stringify(local));
-      toastMsg('网络异常，已先存本地');
-    }
+    catch(e){ writeFail('活动报名', e); return; }
     await loadSignups();
     renderActivities();
   } else {
@@ -7640,26 +7644,9 @@ async function claimFromView(){
     return;
   }
 
-  // 旧 JSON 红包：本地领取兜底
-  const amount=packetShare(m);
-  await loadWallets();
-  const acc=ACCOUNTS[me];
-  const cur=Number(acc&&acc.balance||0);
-  await writeWallet(me, cur+amount);
-  m.packet.claimed=m.packet.claimed||{};
-  m.packet.claimed[String(me)]={at:Date.now(), amount:amount};
-  const arr=dmCache;
-  const path=GH_DM_PATH;
-  const key='zx_dms';
-  try{ await ghWriteRecords(path,arr,key); }catch(e){ localStorage.setItem(key,JSON.stringify(arr)); }
-  if(acc) acc.balance=cur+amount;
-  logAct('packet_claim', '红包 ' + ((m.packet&&m.packet.name)||''), '领取 ¥' + Number(amount).toFixed(2));
-  const myBal=document.getElementById('myBalance');
-  if(myBal) myBal.textContent='¥'+(cur+amount).toFixed(2);
-  document.getElementById('pvResSender').textContent=m.fromName||m.from||'—';
-  document.getElementById('pvResAmount').textContent='+¥'+amount.toFixed(2);
-  closePacketView();
-  document.getElementById('packetClaimMask').style.display='block';
+  // 红包只在后端确认后才算领取成功：旧 JSON 红包不再本地记账
+  writeFail('领取红包', new Error('该红包不在后端，未领取'));
+  return;
 }
 function closePacketClaim(){ document.getElementById('packetClaimMask').style.display='none'; }
 function bubbleInner(m){
@@ -7803,7 +7790,8 @@ async function rpSetPwd(){
   if(p1!==p2){ err.textContent='两次输入的密码不一致'; return; }
   const h=await sha256(p1);
   const cloudOk = await savePayCloudHash(h);
-  toastMsg(cloudOk ? '支付密码已设置并云端同步' : '网络异常，支付密码已先存本地');
+  if(!cloudOk){ writeFail('设置支付密码', new Error('后端未确认')); return; }
+  toastMsg('支付密码已设置并云端同步');
   await finalizeRp();
 }
 
@@ -7856,31 +7844,23 @@ async function _finalizeRpInner(){
     const acc=ACCOUNTS[dmPeer]||{};
     const rec={ from:me, fromName:myName(), to:dmPeer, toName:acc.name||dmPeer, text, packet, time:dmTime(Date.now()), ts:Date.now(), rid, packet_id:sent.id, backend:true };
     const dbOk=await sbInsertDm(dmPeer, text, sent.id);
+    if(!dbOk){
+      // 红包已在后端创建、余额已扣，但会话消息没写进去：如实告知，不做本地假消息
+      closePay();
+      await loadDmData(true).catch(()=>{});
+      glassAlert('红包已创建，消息未同步', '红包已经在后端开出（余额已扣减），但这条会话消息没有写入成功。刷新私信列表查看，或稍后重新发送一条说明。');
+      return;
+    }
     dmCache.push(rec); dmLoaded=true;
     logAct('packet_send', '私信给 '+dmPeer, label + '「' + _rpDraft.name + '」' + amount.toFixed(2));
     closePay();
     openDm(dmPeer);
-    toastMsg(dbOk ? '红包已发送并云端同步' : '红包已发送，消息记录本地兜底');
+    toastMsg('红包已发送并云端同步');
     return;
   }
 
-  // 后端不可用：旧 JSON 兜底（RPC 未成功才走到这里，不会重复扣费）
-  const packet={ name:_rpDraft.name, count:_rpDraft.count, total:_rpDraft.total, type:'dm' };
-  const newBal=Math.round((cur-amount)*100)/100;
-  await loadWallets();
-  await writeWallet(me,newBal);
-  if(ACCOUNTS[me]) ACCOUNTS[me].balance=newBal;
-  const myBalEl=document.getElementById('myBalance');
-  if(myBalEl) myBalEl.textContent='¥'+newBal.toFixed(2);
-  const uaBal=document.getElementById('userAnnBalance');
-  if(uaBal) uaBal.textContent='¥'+newBal.toFixed(2);
-  const acc=ACCOUNTS[dmPeer]||{};
-  const rec={ from:me, fromName:myName(), to:dmPeer, toName:acc.name||dmPeer, text:text, packet:packet, time:dmTime(Date.now()), ts:Date.now(), rid:rid };
-  try{ await ghAppendRecord(GH_DM_PATH, rec, 'zx_dms'); dmCache.push(rec); dmLoaded=true; }
-  catch(e){ dmCache.push(rec); dmLoaded=true; localStorage.setItem('zx_dms', JSON.stringify(dmCache)); }
-  closePay(); openDm(dmPeer);
-  logAct('packet_send', '私信给 '+dmPeer, label + '「' + _rpDraft.name + '」' + amount.toFixed(2));
-  toastMsg('云端不可用，红包已本地兜底保存');
+  // RPC 未成功即失败：不扣余额、不写本地假消息
+  writeFail('发送红包', new Error('后端未确认，未扣款'));
 }
 
 // ===== 「我的」页面 =====
@@ -7936,12 +7916,8 @@ async function editMyProfileInfo(){
   const em = String(email).trim();
   if(em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ toastMsg('邮箱格式不正确'); return; }
   const rec = { uid: String(me), name: acc.name || '', gender: g, email: em, time: dmTime(Date.now()), ts: Date.now() };
-  let saved = true;
   try { await ghAppendRecord(GH_NAME_PATH, rec, 'zx_names'); }
-  catch(e){
-    saved = false;
-    try { await ghAppendRecord(GH_NAME_PATH, rec, 'zx_names'); saved = true; } catch(e2){ saved = false; }
-  }
+  catch(e){ writeFail('保存个人信息', e); return; }
   profileExtra[me] = { gender: g, email: em };
   nameLoaded = true;
   acc.gender = g;
@@ -7951,7 +7927,7 @@ async function editMyProfileInfo(){
   if(ge) ge.textContent = g;
   const ee = document.getElementById('pfEmail');
   if(ee) ee.textContent = em || '未填写';
-  toastMsg(saved ? '个人信息已更新并云端同步' : '网络异常，信息已先存本地');
+  toastMsg('个人信息已更新并云端同步');
 }
 async function renderMePage(){
   const me = myUid();
@@ -7992,6 +7968,7 @@ async function renameMe(){
   const dup = Object.keys(ACCOUNTS).some(uid => uid !== me && ACCOUNTS[uid].name === name);
   if(dup){ toastMsg('该昵称已被使用'); return; }
   const where = await persistNickname(me, name);
+  if(where === 'fail'){ writeFail('修改昵称', new Error('云端与备用通道都未写入')); return; }
   nameOverrides[me] = name;
   nameLoaded = true;
   localStorage.setItem('zx_names', JSON.stringify(nameOverrides));
@@ -8003,7 +7980,7 @@ async function renameMe(){
   renderStaff(ACCOUNTS[me]);
   renderMePage();
   renderDmCenterPage(true);
-  toastMsg(where === 'cloud' ? '昵称已更新并写入后端' : '昵称已更新，本地兜底保存');
+  toastMsg(where === 'cloud' ? '昵称已更新并写入后端' : '昵称已更新（备用通道）');
 }
 
 function closeProfile(){

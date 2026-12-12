@@ -97,6 +97,7 @@
             </div>
           </div>
           <div class="send-row">
+            <text class="err" if="{{sendErr}}">{{sendErr}}</text>
             <input class="send-input" type="text" placeholder="发送消息" value="{{dmInput}}" onchange="onDmInput" />
             <text class="send-btn" onclick="sendDm">发送</text>
           </div>
@@ -271,6 +272,7 @@ export default {
     friendBusy: false,
 
     dmInput: '',
+    sendErr: '',
     watchNick: '',
     nickErr: '',
     nickErrOk: false,
@@ -562,7 +564,7 @@ export default {
     }))
   },
 
-  onDmInput(e) { this.dmInput = e.value },
+  onDmInput(e) { this.dmInput = e.value; if (this.sendErr) this.sendErr = '' },
 
   async sendDm() {
     const uid = this.chatPeer
@@ -572,16 +574,18 @@ export default {
     if (!text) return
     const online = await this.checkConn()
     if (!online) {
-      this.detailMsgs.push({ text: '发送失败：后端未连接', mine: false, ts: '' })
+      this.sendErr = '发送失败：后端未连接，消息未发出'
       return
     }
     try {
       await rpc('watch_send_dm', { p_code: this.pair, p_to: uid, p_text: text })
+      this.sendErr = ''
       this.dms.push({ from_uid: this.uid, to_uid: uid, text, created_at: new Date().toISOString() })
       this.dmInput = ''
       this.renderDetail()
     } catch (e) {
-      this.detailMsgs.push({ text: '发送失败：' + ((e && e.message) || '网络异常'), mine: false, ts: '' })
+      // 只报错，不往会话里塞假消息，也不清空输入框
+      this.sendErr = '发送失败：' + ((e && e.message) || '网络异常')
     }
   },
 
