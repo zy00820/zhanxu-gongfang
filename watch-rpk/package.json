@@ -1,6 +1,6 @@
 {
   "name": "hengqing-watchchat",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "腕上畅聊 - iQOO Watch GT 手表精简端",
   "scripts": {
     "server": "hap server",
