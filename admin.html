@@ -2430,9 +2430,20 @@ async function findUidByEmail(mail){
   return null;
 }
 
-let _loginBusy = false;
+var _loginBusy = false, _loginBusyTimer = null, _accLoadedAt = 0, _banLoadedAt = 0;
+// 给任何可能挂起的远端请求加硬超时，避免 await 永远不返回导致按钮永久禁用
+function withTimeout(p, ms, tag){
+  return Promise.race([
+    Promise.resolve(p),
+    new Promise(function(_, rej){ setTimeout(function(){ rej(new Error((tag || '请求') + '超时')); }, ms); })
+  ]);
+}
 async function doLogin(){
-  if(_loginBusy) return;
+  if(_loginBusy){
+    const e0 = document.getElementById('loginErr');
+    if(e0) e0.textContent = '正在登录，请稍候…';
+    return;
+  }
   const raw = document.getElementById('inpUser').value.trim();
   const p = document.getElementById('inpPwd').value;
   const err = document.getElementById('loginErr');
@@ -2441,22 +2452,34 @@ async function doLogin(){
   const oldTxt = btn ? btn.textContent : '';
   _loginBusy = true;
   if(btn){ btn.disabled = true; btn.textContent = '登录中…'; btn.style.opacity = '0.7'; }
+  clearTimeout(_loginBusyTimer);
+  _loginBusyTimer = setTimeout(function(){
+    _loginBusy = false;
+    const b = document.getElementById('btnLogin');
+    if(b){ b.disabled = false; b.textContent = '登 录'; b.style.opacity = ''; }
+    const e = document.getElementById('loginErr');
+    if(e && !e.textContent) e.textContent = '网络较慢，请再点一次登录';
+  }, 20000);
   err.textContent = '';
   try {
     let u = raw;
     if(loginMode === 'mail'){
       if(!isValidEmail(raw)){ err.textContent = '邮箱格式不正确'; return; }
-      await loadRemoteAccounts();
-      const found = await findUidByEmail(raw);
+      await withTimeout(loadRemoteAccounts(), 10000, '账号加载').catch(function(){});
+      const found = await withTimeout(findUidByEmail(raw), 8000, '邮箱查找').catch(function(){ return null; });
       if(!found){ err.textContent = '该邮箱未绑定账号，请改用账号登录'; return; }
       u = found;
     }
-    await loadRemoteAccounts();
-    const acc = ACCOUNTS[u];
+    await withTimeout(loadRemoteAccounts(), 10000, '账号加载').catch(function(){});
+    let acc = ACCOUNTS[u];
+    if(!acc){
+      await withTimeout(loadRemoteAccounts(true), 10000, '账号加载').catch(function(){});
+      acc = ACCOUNTS[u];
+    }
     if(!acc){ err.textContent = '账号或密码错误'; return; }
     const h = await sha256(p);
     if(h !== acc.hash){ logAct('login_fail', u, '密码错误'); err.textContent = '账号或密码错误'; return; }
-    await loadBans();
+    await withTimeout(loadBans(), 8000, '封禁列表').catch(function(){});
     if(isBanned(u)){ err.textContent = '该账号已被封禁，无法登录'; return; }
     sessionStorage.setItem('zx_user', u);
     err.textContent = '';
@@ -2472,6 +2495,7 @@ async function doLogin(){
     if(window.console) console.error('[login]', e);
     try { logAct('login_fail', raw, '异常：' + msg); } catch(x){}
   } finally {
+    clearTimeout(_loginBusyTimer); _loginBusyTimer = null;
     _loginBusy = false;
     if(btn){ btn.disabled = false; btn.textContent = oldTxt || '登 录'; btn.style.opacity = ''; }
   }
@@ -2496,6 +2520,7 @@ async function autoLogin(){
   } catch(e){}
 }
 try { _pendingWatchPair = watchPairFromUrl(); } catch(e){}
+setTimeout(function(){ try { loadRemoteAccounts(); } catch(e){} }, 300);
 setTimeout(autoLogin, 900);
 setTimeout(()=>{ loadWallets().then(()=>{ try { renderStaff(ACCOUNTS[myUid()] || {level:''}); } catch(e){} }); }, 600);
 function doLogout(){
@@ -3831,7 +3856,7 @@ const GH_REPO = 'zy00820/zhanxu-gongfang';
 // 读写请求统一走加速通道，失败后自动重试一次
 const GH_APIS = [
   'https://gh-proxy.com/https://api.github.com/repos/' + GH_REPO + '/contents/',
-  'https://gh-proxy.com/https://api.github.com/repos/' + GH_REPO + '/contents/'
+  'https://api.github.com/repos/' + GH_REPO + '/contents/'
 ];
 // 只读兜底：通过加速通道读 raw 文件（无需鉴权）
 const GH_RAW = 'https://gh-proxy.com/https://raw.githubusercontent.com/' + GH_REPO + '/main/';
@@ -4225,6 +4250,8 @@ function nextUid(){
   return String(max + 1);
 }
 async function loadRemoteAccounts(force){
+  // 2 分钟内复用上次结果：登录不再每次都重新拉 Supabase + GitHub 两份数据
+  if(!force && _accLoadedAt && Date.now() - _accLoadedAt < 120000) return true;
   let ok = false;
   const dbUids = new Set();
   const mergeList = (list) => {
@@ -4250,8 +4277,8 @@ async function loadRemoteAccounts(force){
   // 后端 profiles 优先：余额、等级、邮箱、角色以后端返回为准
   try {
     if(SB.client){
-      const r = await SB.client.from('profiles')
-        .select('uid,email,username,level,balance,coin,banned,role,auth_id,pay_hash,watch_id,password_hash,key_hash');
+      const r = await withTimeout(SB.client.from('profiles')
+        .select('uid,email,username,level,balance,coin,banned,role,auth_id,pay_hash,watch_id,password_hash,key_hash'), 6000, '后端账号');
       if(!r.error){
         (r.data || []).forEach(p=>{
           if(!p || !p.uid) return;
@@ -4275,7 +4302,7 @@ async function loadRemoteAccounts(force){
     }
   } catch(e){}
   try {
-    const r = await ghGetRecords(GH_USERS_PATH);
+    const r = await withTimeout(ghGetRecords(GH_USERS_PATH), 8000, '账号表');
     mergeList(r.list || []);
     localStorage.setItem('zx_user_accounts', JSON.stringify(r.list || []));
     ok = true;
@@ -4286,6 +4313,7 @@ async function loadRemoteAccounts(force){
   }
   initNormalUsers();
   renderUsers(window._userSearchKw || '');
+  _accLoadedAt = Date.now();
   return ok;
 }
 const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$/;
@@ -7341,7 +7369,8 @@ async function delAct(aid){
 // ===== 封禁（云端 user-bans.json，封号后真实无法登录） =====
 const GH_BAN_PATH = 'user-bans.json';
 var banCache = [];
-async function loadBans(){
+async function loadBans(force){
+  if(!force && _banLoadedAt && Date.now() - _banLoadedAt < 15000){ applyBans(); return banCache; }
   try {
     const r = await ghGetRecords(GH_BAN_PATH);
     banCache = (r.list || []).map(x => typeof x === 'string' ? x : (x && x.uid) || '').filter(Boolean);
@@ -7350,6 +7379,7 @@ async function loadBans(){
     try { banCache = JSON.parse(localStorage.getItem('zx_user_bans')||'[]'); } catch(x){ banCache = []; }
   }
   applyBans();
+  _banLoadedAt = Date.now();
   return banCache;
 }
 function applyBans(){
