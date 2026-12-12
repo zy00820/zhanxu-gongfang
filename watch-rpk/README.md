@@ -8,8 +8,8 @@
 | --- | --- |
 | 应用名 | 腕上畅聊 |
 | 包名 | `com.hengqing.watchchat` |
-| 版本 | 1.2.5（versionCode 125） |
-| 设计宽度 | 390（竖屏全屏） |
+| 版本 | 1.2.7（versionCode 127） |
+| 设计宽度 | 390（方屏 100% 撑满，根节点 width/height 100%） |
 | 设备类型 | watch / watch-square |
 | 图标 | 蓝色聊天气泡（`src/assets/images/icon.png`，144×144） |
 | 后端 | Supabase `dtqvmhknipzqbuflutob`，RPC 配对码守卫 |
@@ -87,3 +87,8 @@ npm run release
 
 - 手表端登录二维码以 **6 位配对码** 形式展示；手机端通过扫码登录入口解析配对码完成授权。
 - 工程基于快应用标准特性（`system.fetch` / `system.storage`），需在支持快应用 / BlueOS 兼容层的手表引擎中安装运行。
+
+## 变更记录
+
+- **1.2.7**：模块名切到官方 `@blueos.network.fetch` / `@blueos.storage.storage`（请求改回 `header` 字段并加 12s 硬超时）；页面根节点改为 `width/height:100%`，修复真机只显示深蓝底色；`onInit` 不再同步等存储，首帧必然出登录页；剔除包内 `.scss` 源码，安装包文件数降到 10。
+- 1.2.6：设置页拆分「快捷语言」独立页，避免 390 高方屏裁掉退出登录。

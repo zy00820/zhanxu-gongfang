@@ -1,28 +1,26 @@
 {
   "package": "com.hengqing.watchchat",
   "name": "腕上畅聊",
-  "versionName": "1.2.6",
-  "versionCode": 126,
+  "versionName": "1.2.7",
+  "versionCode": 127,
   "minPlatformVersion": 1070,
   "icon": "/assets/images/icon.png",
   "features": [
     {
-      "name": "system.prompt"
+      "name": "blueos.network.fetch"
     },
     {
-      "name": "system.router"
+      "name": "blueos.storage.storage"
     },
     {
-      "name": "system.fetch"
+      "name": "blueos.window.prompt"
     },
     {
-      "name": "system.storage"
+      "name": "blueos.app.appmanager.router"
     }
   ],
   "permissions": [
-    {
-      "origin": "*"
-    }
+    "system.permission.INTERNET"
   ],
   "config": {
     "logLevel": "debug",
