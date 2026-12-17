@@ -3213,6 +3213,7 @@ async function buyDevItem(id){
   }
   if(detailOk){ appBuyCache = (appBuyCache||[]).concat([prec]); }
   else { toastMsg('成交明细写入失败，请刷新后重试'); }
+  markAppBought(String(x.id), String(me));
   try { await bumpAppStats(String(x.id), 1, price); } catch(e){}
   try { await syncCheckin(me); } catch(e){}
   // 云端写入经加速通道回读可能有数秒延迟：若余额尚未体现本次扣减，先本地扣减
@@ -3278,9 +3279,23 @@ function appRevenue(appId){
 }
 function appPurchased(appId, uid){
   if(!uid) return false;
-  return (exchCache||[]).some(function(r){
+  const inExch = (exchCache||[]).some(function(r){
     return String(r.uid)===String(uid) && String(r.id)===String(appId) && r.cat==='应用';
   });
+  if(inExch) return true;
+  // 云端回读有延迟时，用本地购买标记兜底，避免「已购买」标签闪烁
+  try {
+    const arr = JSON.parse(localStorage.getItem('zx_bought_' + uid) || '[]');
+    return arr.map(String).indexOf(String(appId)) >= 0;
+  } catch(e){ return false; }
+}
+function markAppBought(appId, uid){
+  if(!uid) return;
+  try {
+    const k = 'zx_bought_' + uid;
+    const arr = JSON.parse(localStorage.getItem(k) || '[]');
+    if(arr.map(String).indexOf(String(appId)) < 0){ arr.push(String(appId)); localStorage.setItem(k, JSON.stringify(arr)); }
+  } catch(e){}
 }
 const GH_POST_UPLOAD_DIR = 'post-uploads/';
 let devCache = [];
