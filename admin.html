@@ -960,6 +960,20 @@ option{background:#fff;color:#1f2937}
 
 
 
+<!-- 开发者积分收益明细 -->
+<div id="devEarnMask" onclick="if(event.target===this)closeDevEarnings()" style="display:none;position:fixed;inset:0;background:rgba(17,24,39,0.55);z-index:210;backdrop-filter:blur(4px);overflow:auto;padding:24px 16px">
+  <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 60px -20px rgba(0,0,0,.45)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px">
+      <div>
+        <div style="font-size:15px;font-weight:600;color:#111827" id="devEarnTitle">积分收益明细</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:2px" id="devEarnSub"></div>
+      </div>
+      <button onclick="closeDevEarnings()" style="padding:7px 12px;border-radius:8px;background:rgba(0,0,0,0.05);border:1px solid rgba(0,0,0,0.08);color:#6b7280;font-size:12px;cursor:pointer;flex:none">关闭</button>
+    </div>
+    <div id="devEarnBody"></div>
+  </div>
+</div>
+
 <!-- 编辑员工弹窗 -->
   <div id="editStaffMask" onclick="if(event.target===this)closeEditStaff()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;backdrop-filter:blur(4px)">
     <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(15,20,30,0.92);backdrop-filter:blur(28px) saturate(180%);border-top:1px solid rgba(115,184,255,0.3);border-radius:20px 20px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom))">
@@ -1539,7 +1553,7 @@ option{background:#fff;color:#1f2937}
               <option value="应用">应用</option>
               <option value="表盘">表盘</option>
             </select>
-            <input id="editName" placeholder="名称" style="flex:1.4;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(115,184,255,0.2);border-radius:9px;color:#fff;font-size:13px;outline:none">
+            <input id="devEditName" placeholder="名称" style="flex:1.4;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(115,184,255,0.2);border-radius:9px;color:#fff;font-size:13px;outline:none">
           </div>
           <div style="margin-bottom:10px">
             <input id="editVersion" placeholder="版本，如 1.0.0" style="width:100%;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(115,184,255,0.2);border-radius:9px;color:#fff;font-size:13px;outline:none">
@@ -1556,7 +1570,27 @@ option{background:#fff;color:#1f2937}
             <option value="游戏">游戏</option>
             <option value="运动健康">运动健康</option>
           </select>
-          <button onclick="saveDevEdit()" style="width:100%;padding:11px;background:rgba(115,184,255,0.16);border:1px solid rgba(115,184,255,0.36);color:#2563eb;border-radius:9px;font-size:14px;cursor:pointer">保存修改</button>
+          <div style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <div style="font-size:13px;font-weight:600;color:#b45309">积分购买</div>
+            <label style="font-size:12px;color:#6b7280;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap">
+              <input type="checkbox" id="editPointBuy" style="width:15px;height:15px;accent-color:#fbbf24"> 开启积分购买
+            </label>
+          </div>
+          <div style="font-size:11px;color:#6b7280;line-height:1.6;margin-bottom:10px">用户在应用中心用积分购买后，积分直接计入你的账户；购买后即可获取安装包。</div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12px;color:#6b7280;margin-bottom:5px">积分售价</div>
+              <input id="editPoints" type="number" min="0" step="1" placeholder="0 表示免费" style="width:100%;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(251,191,36,0.22);border-radius:9px;color:#fff;font-size:13px;outline:none;box-sizing:border-box">
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12px;color:#6b7280;margin-bottom:5px">限购次数</div>
+              <input id="editPointLimit" type="number" min="0" step="1" placeholder="0 表示不限" style="width:100%;padding:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(251,191,36,0.22);border-radius:9px;color:#fff;font-size:13px;outline:none;box-sizing:border-box">
+            </div>
+          </div>
+          <div id="editPointSales" style="font-size:11px;color:#6b7280;margin-top:8px"></div>
+        </div>
+        <button onclick="saveDevEdit()" style="width:100%;padding:11px;margin-top:10px;background:rgba(115,184,255,0.16);border:1px solid rgba(115,184,255,0.36);color:#2563eb;border-radius:9px;font-size:14px;cursor:pointer">保存修改</button>
         </div>
       </div>
 
@@ -3031,6 +3065,8 @@ async function renderAppCenter(force){
   discoverRenderChips();
   await loadNameOverrides();
   await loadDevItems(force);
+  try { await loadAppBuys(); } catch(e){}
+  try { await loadExch(); } catch(e){}
   let list = (devCache||[]).filter(x=>x.status === '已通过' && !x.hidden);
   if(discoverKw){
     const k = discoverKw.toLowerCase();
@@ -3049,7 +3085,11 @@ async function renderAppCenter(force){
 async function downloadDevItem(id){
   const x = (devCache||[]).find(y=>String(y.id)===String(id));
   if(!x || !x.url){ toastMsg('文件暂未上架'); return; }
-  try{
+  if(x.pointBuy && (Number(x.points)||0) > 0 && String(x.by||'') !== String(myUid())){
+    if(!myUid()){ toastMsg('请先登录后再获取'); return; }
+    try { await loadExch(); } catch(e){}
+    if(!appPurchased(x.id, myUid())){ toastMsg('该应用需先使用积分购买后再获取'); return; }
+  }  try{
     toastMsg('正在下载…');
     const r = await fetch(x.url);
     if(!r.ok) throw new Error('http '+r.status);
@@ -3094,8 +3134,15 @@ function discoverItemHtml(x){
   if(x.dl != null && x.dl !== '') meta.push('<span>↓ ' + x.dl + '</span>');
   meta.push('<span class="app-tag">' + type + '</span>');
   if(x.category && x.category !== type) meta.push('<span class="app-tag">' + escS(x.category) + '</span>');
-  const action = x.url
-    ? '<button class="app-action" onclick="downloadDevItem(\'' + escS(x.id) + '\')">获取</button>'
+  const pointPrice = Number(x.points)||0;
+  const pointBuy = !!x.pointBuy && pointPrice > 0;
+  let actionExtra = '';
+  if(pointBuy){
+    actionExtra = '<button class="app-action" onclick="buyDevItem(&quot;' + escS(x.id) + '&quot;)" style="background:rgba(251,191,36,0.16);border-color:rgba(251,191,36,0.4);color:#fbbf24">' + pointPrice + ' 积分</button> ';
+    meta.push('<span class="app-tag" style="background:rgba(251,191,36,0.16);color:#fbbf24">' + pointPrice + ' 积分</span>');
+    if(appPurchased(x.id, myUid())) actionExtra += '<span class="app-action disabled">已购买</span> ';
+  }
+  const action = x.url    ? '<button class="app-action" onclick="downloadDevItem(\'' + escS(x.id) + '\')">获取</button>'
     : '<span class="app-action disabled">未上架</span>';
   const thumb = x.iconUrl
     ? '<div class="app-thumb"><img src="' + escS(x.iconUrl) + '" alt="' + name + '图标"></div>'
@@ -3106,13 +3153,135 @@ function discoverItemHtml(x){
       '<div class="app-name">' + name + '</div>' +
       '<div class="app-author">' + author + '</div>' +
       '<div class="app-meta">' + meta.join('') + '</div>' +
-    '</div>' + action + '</div>';
+    '</div>' + actionExtra + action + '</div>';
 }
+
+// ===== 应用积分购买：买家扣积分，积分直接到账开发者账户 =====
+async function buyDevItem(id){
+  const me = myUid();
+  if(!me){ toastMsg('请先登录后再购买'); return; }
+  const x = (devCache||[]).find(function(y){ return String(y.id)===String(id); });
+  if(!x){ toastMsg('应用不存在'); return; }
+  const price = Number(x.points)||0;
+  if(!x.pointBuy || price <= 0){ toastMsg('该应用不支持积分购买'); return; }
+  const devUid = String(x.by||'');
+  if(devUid && devUid === String(me)){ toastMsg('不能购买自己发布的应用'); return; }
+  try { await syncCheckin(me); } catch(e){}
+  const bal = getUserStats(me).coin || 0;
+  if(bal < price){ toastMsg('积分不足，还差 ' + (price - bal) + ' 积分'); return; }
+  try { await loadExch(); } catch(e){}
+  const limit = Number(x.pointLimit)||0;
+  if(limit > 0){
+    const bought = (exchCache||[]).filter(function(r){ return String(r.uid)===String(me) && String(r.id)===String(x.id) && r.cat==='应用'; }).length;
+    if(bought >= limit){ toastMsg('已达到限购次数（' + limit + ' 次）'); return; }
+  }
+  const ok = await glassConfirm('积分购买', '确认用 ' + price + ' 积分购买「' + (x.name||'该应用') + '」？积分将直接转入开发者账户。');
+  if(!ok) return;
+  const ts = Date.now();
+  const purchaseId = 'APP' + ts + Math.floor(Math.random()*1000);
+  const rec = { uid: String(me), purchaseId: purchaseId, id: String(x.id), name: x.name || '', cat: '应用', price: price, devUid: devUid, devName: x.byName || '', time: dmTime(ts), ts: ts };
+  try {
+    const next = (exchCache||[]).concat([rec]);
+    await ghWriteRecords(GH_EXCH_PATH, next, 'zx_exch');
+    exchCache = next;
+  } catch(e){ writeFail('购买', e); return; }
+  // 扣减已入账，先把余额显示同步下来（云端回读可能有数秒延迟）
+  try {
+    const st = getUserStats(me);
+    st.coin = Math.max(0, bal - price);
+    saveUserStats(me, st);
+    applySignUI(me, st);
+  } catch(e){}
+  if(devUid){
+    const adj = { uid: devUid, type: 'adjust', coin: price, exp: 0, date: 'adjust' + ts, time: dmTime(ts), ts: ts, note: '应用积分购买：' + (x.name||'') + '（买家 ' + myName() + '）' };
+    let payOk = false;
+    for(let i = 0; i < 3 && !payOk; i++){
+      try { await ghAppendRecord(GH_CHECKIN_PATH, adj, 'zx_checkin_all'); payOk = true; }
+      catch(e){ if(i < 2) await new Promise(function(r){ setTimeout(r, 900); }); }
+    }
+    if(!payOk){
+      try { exchCache = (exchCache||[]).filter(function(r){ return r.purchaseId !== purchaseId; }); await ghWriteRecords(GH_EXCH_PATH, exchCache, 'zx_exch'); } catch(e2){}
+      writeFail('积分到账', new Error('云端写入失败，请稍后重试'));
+      return;
+    }
+  }
+  const prec = { uid: String(me), devUid: devUid, appId: String(x.id), appName: x.name || '', price: price, buyerName: myName(), purchaseId: purchaseId, time: dmTime(ts), ts: ts };
+  let detailOk = false;
+  for(let i = 0; i < 3 && !detailOk; i++){
+    try { await ghAppendRecord(GH_APP_BUY_PATH, prec, 'zx_app_buys'); detailOk = true; }
+    catch(e){ if(i < 2) await new Promise(function(r){ setTimeout(r, 900); }); }
+  }
+  if(detailOk){ appBuyCache = (appBuyCache||[]).concat([prec]); }
+  else { toastMsg('成交明细写入失败，请刷新后重试'); }
+  try { await bumpAppStats(String(x.id), 1, price); } catch(e){}
+  try { await syncCheckin(me); } catch(e){}
+  // 云端写入经加速通道回读可能有数秒延迟：若余额尚未体现本次扣减，先本地扣减
+  try {
+    const st = getUserStats(me);
+    const cur = Number(st.coin)||0;
+    if(cur === bal){ st.coin = Math.max(0, bal - price); saveUserStats(me, st); applySignUI(me, st); }
+  } catch(e){}
+  toastMsg(detailOk ? ('购买成功，' + price + ' 积分已转入开发者账户') : '购买已完成（明细待补写）');
+  try { renderAppCenter(); } catch(e){}
+  try { renderMyApps(); } catch(e){}
+}
+async function openDevEarnings(appId){
+  try { await loadAppBuys(true); } catch(e){}
+  const me = myUid();
+  const app = (devCache||[]).find(function(x){ return String(x.id)===String(appId); });
+  const rows = appBuyCache.filter(function(p){ return String(p.appId)===String(appId) && String(p.devUid||'')===String(me); })
+    .sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  const total = rows.reduce(function(s,p){ return s + (Number(p.price)||0); }, 0);
+  const titleEl = document.getElementById('devEarnTitle');
+  if(titleEl) titleEl.textContent = (app && app.name ? app.name : '应用') + ' · 积分收益';
+  const subEl = document.getElementById('devEarnSub');
+  if(subEl) subEl.textContent = '共 ' + rows.length + ' 笔，累计 ' + total + ' 积分（已到账）';
+  const body = document.getElementById('devEarnBody');
+  if(body){
+    body.innerHTML = rows.length ? rows.map(function(p){
+      return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f2f5">' +
+        '<div style="min-width:0"><div style="font-size:13px;color:#1f2937">' + String(p.buyerName||p.uid||'匿名') + '</div>' +
+        '<div style="font-size:11px;color:#6b7280;margin-top:2px">' + String(p.time||'') + ' · 订单 ' + String(p.purchaseId||'') + '</div></div>' +
+        '<div style="font-size:14px;font-weight:600;color:#b45309;flex:none">+' + (Number(p.price)||0) + '</div></div>';
+    }).join('') : '<div style="text-align:center;color:#6b7280;font-size:13px;padding:20px">还没有购买记录</div>';
+  }
+  const mask = document.getElementById('devEarnMask');
+  if(mask) mask.style.display = 'block';
+}
+function closeDevEarnings(){ const m = document.getElementById('devEarnMask'); if(m) m.style.display = 'none'; }
 
 // ===== 开发者中心（单页，上传应用 / 表盘，超管审核，文件存仓库） =====
 const GH_DEV_PATH = 'dev-records.json';
 const GH_DEV_AUTH_PATH = 'dev-auth-records.json';
 const GH_UPLOAD_DIR = 'dev-uploads/';
+const GH_APP_BUY_PATH = 'app-purchase-records.json';
+let appBuyCache = [];
+let appBuyLoaded = false;
+async function loadAppBuys(force){
+  if(appBuyLoaded && !force) return appBuyCache;
+  try {
+    const r = await ghGetRecords(GH_APP_BUY_PATH);
+    appBuyCache = r.list || [];
+    localStorage.setItem('zx_app_buys', JSON.stringify(appBuyCache));
+  } catch(e){
+    try { appBuyCache = JSON.parse(localStorage.getItem('zx_app_buys')||'[]'); } catch(x){ appBuyCache = []; }
+  }
+  appBuyLoaded = true;
+  return appBuyCache;
+}
+function appSalesCount(appId){
+  return appBuyCache.filter(function(p){ return String(p.appId)===String(appId); }).length;
+}
+function appRevenue(appId){
+  return appBuyCache.filter(function(p){ return String(p.appId)===String(appId); })
+    .reduce(function(s,p){ return s + (Number(p.price)||0); }, 0);
+}
+function appPurchased(appId, uid){
+  if(!uid) return false;
+  return (exchCache||[]).some(function(r){
+    return String(r.uid)===String(uid) && String(r.id)===String(appId) && r.cat==='应用';
+  });
+}
 const GH_POST_UPLOAD_DIR = 'post-uploads/';
 let devCache = [];
 let devLoaded = false;
@@ -3192,6 +3361,7 @@ async function openDevCenter(){
   const me = myUid();
   if(!me){ toastMsg('请先登录'); return; }
   await loadDevAuth();
+  try { await loadAppBuys(); } catch(e){}
   try { await loadPlates(); } catch(e) {}
   _moduleReturnView = currentModuleReturnView();
   _devReturnView = _moduleReturnView;
@@ -3207,6 +3377,8 @@ async function openDevCenter(){
   devPage = 'home';
   goDevPage('home');
   window.scrollTo(0,0);
+  // 刷新积分余额，让开发者看到积分购买带来的到账
+  try { await syncCheckin(me); } catch(e){}
   renderDevCenter();
 }
 function closeDevCenter(){
@@ -3301,6 +3473,8 @@ function renderMyApps(){
         '</div>' +
       '</div>' +
       '<div style="font-size:11px;color:#6b7280;margin-top:4px;line-height:1.6">下载 ' + (Number(x.dl) || 0) + ' · ' + String(x.version||'') + ' · ' + String(x.desc||'').replace(/</g,'&lt;') + '<br>' + String(x.time||'') + '</div>' +
+      ((Number(x.points)||0) > 0 ? '<div style="font-size:11px;color:#b45309;margin-top:4px">积分售价 ' + (Number(x.points)||0) + ' · 已售 ' + appSalesCount(x.id) + ' 次 · 收益 ' + appRevenue(x.id) + ' 积分 <button onclick="openDevEarnings(&quot;' + String(x.id||'').replace(/[^A-Za-z0-9_-]/g,'') + '&quot;)" style="font-size:11px;color:#2563eb;background:none;border:none;cursor:pointer;padding:0;margin-left:4px">收益明细</button></div>' +
+        '<div style="font-size:11px;color:#6b7280;margin-top:3px">我的积分余额 ' + (getUserStats(me).coin || 0) + '（积分购买直接到账本账户）</div>' : '') +
       (x.status === '已通过' && x.url ? '<div style="margin-top:6px"><button onclick="downloadDevItem(\''+id+'\')" style="font-size:11px;color:#2563eb;background:none;border:none;cursor:pointer;padding:0">下载已上架文件</button></div>' : '') +
       (x.status === '已拒绝' && x.reason ? '<div style="margin-top:5px;font-size:11px;color:#f87171">原因：' + String(x.reason).replace(/</g,'&lt;') + '</div>' : '') +
     '</div>';
@@ -3500,25 +3674,39 @@ function openDevEdit(id){
   if(!item){ toastMsg('未找到该应用'); return; }
   currentDevId = String(id);
   document.getElementById('editType').value = item.type === '表盘' ? '表盘' : '应用';
-  document.getElementById('editName').value = item.name || '';
+  document.getElementById('devEditName').value = item.name || '';
   document.getElementById('editVersion').value = item.version || '';
   document.getElementById('editDesc').value = item.desc || '';
   document.getElementById('editCategory').value = item.category || (item.type === '表盘' ? '表盘' : '应用');
   const dc = document.getElementById('editDescCount'); if(dc) dc.textContent = String(item.desc || '').length;
+  const pb = document.getElementById('editPointBuy'); if(pb) pb.checked = !!item.pointBuy;
+  const pp = document.getElementById('editPoints'); if(pp) pp.value = Number(item.points)||0;
+  const pl = document.getElementById('editPointLimit'); if(pl) pl.value = Number(item.pointLimit)||0;
+  const ps = document.getElementById('editPointSales');
+  if(ps) ps.textContent = '已售 ' + appSalesCount(item.id) + ' 次 · 累计收益 ' + appRevenue(item.id) + ' 积分';
   goDevPage('edit');
 }
 async function saveDevEdit(){
   const item = findDevItem(currentDevId);
   if(!item){ toastMsg('未找到该应用'); return; }
   const type = document.getElementById('editType').value;
-  const name = document.getElementById('editName').value.trim();
+  const name = document.getElementById('devEditName').value.trim();
   const version = document.getElementById('editVersion').value.trim();
   const desc = document.getElementById('editDesc').value.trim().slice(0, 600);
   const category = document.getElementById('editCategory').value;
+  const pointBuy = !!(document.getElementById('editPointBuy')||{}).checked;
+  let points = parseInt((document.getElementById('editPoints')||{}).value, 10) || 0;
+  let pointLimit = parseInt((document.getElementById('editPointLimit')||{}).value, 10) || 0;
+  if(points < 0) points = 0;
+  if(pointLimit < 0) pointLimit = 0;
+  if(pointBuy && points <= 0){ toastMsg('开启积分购买后需设置大于 0 的积分售价'); return; }
   if(!name){ toastMsg('请填写作品名称'); return; }
-  const prev = { type: item.type, name: item.name, version: item.version, desc: item.desc, category: item.category, hidden: item.hidden };
+  const prev = { type: item.type, name: item.name, version: item.version, desc: item.desc, category: item.category, hidden: item.hidden, pointBuy: item.pointBuy, points: item.points, pointLimit: item.pointLimit };
   item.type = type; item.name = name; item.version = version; item.desc = desc; item.category = category;
   item.hidden = item.hidden || (type === '表盘' || category === '表盘');
+  item.pointBuy = pointBuy;
+  item.points = pointBuy ? points : 0;
+  item.pointLimit = pointBuy ? pointLimit : 0;
   try { await ghWriteRecords(GH_DEV_PATH, devCache, 'zx_dev_records'); }
   catch(e){ Object.assign(item, prev); writeFail('保存应用信息', e); return; }
   toastMsg('应用信息已保存');
@@ -5039,6 +5227,28 @@ function dedupePosts(list){
     if(!seen[k]){ seen[k] = 1; out.push(p); }
   });
   return out;
+}
+
+// 写入云端记录（指定 sha，避免二次读取带来的覆盖冲突）
+async function ghWriteRecordsAt(file, list, sha, cacheKey){
+  const body = { message: 'data: 同步记录', content: b64encode(JSON.stringify(list)) };
+  if(sha) body.sha = sha;
+  const r = await ghRequest(file, 'PUT', body);
+  if(!r.resp || !r.resp.ok) throw new Error('写入失败 ' + ((r.resp && r.resp.status) || r.error));
+  if(cacheKey) localStorage.setItem(cacheKey, JSON.stringify(list));
+}
+// 基于云端最新内容合并更新单个作品的销量/收益（不覆盖他人数据）
+async function bumpAppStats(appId, dSales, dRevenue){
+  const r = await ghGetRecords(GH_DEV_PATH);
+  const list = r.list || [];
+  const t = list.find(function(y){ return String(y.id) === String(appId); });
+  if(!t) return false;
+  t.sales = (Number(t.sales)||0) + (Number(dSales)||0);
+  t.revenue = (Number(t.revenue)||0) + (Number(dRevenue)||0);
+  await ghWriteRecordsAt(GH_DEV_PATH, list, r.sha, 'zx_dev_records');
+  const i = (devCache||[]).findIndex(function(y){ return String(y.id) === String(appId); });
+  if(i >= 0){ devCache[i].sales = t.sales; devCache[i].revenue = t.revenue; }
+  return true;
 }
 
 async function ghWriteRecords(file, list, cacheKey){
