@@ -197,6 +197,7 @@ h2{font-size:clamp(24px,3vw,36px);font-weight:600;line-height:1.4;letter-spacing
 .famcard li{font-size:11.5px;color:var(--dim);display:flex;gap:8px;align-items:flex-start;line-height:1.6}
 .famcard li::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(115,184,255,.6);flex-shrink:0;margin-top:7px}
 .famcard .ftag{position:absolute;right:16px;top:18px;font-size:9.5px;letter-spacing:.08em;padding:3px 9px;border-radius:6px;background:rgba(115,184,255,.12);color:#8fc6ff}
+.famcard .fsys{display:inline-block;margin:-2px 0 10px;font-size:10.5px;letter-spacing:.04em;padding:3px 9px;border-radius:6px;background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.26);color:#86e3c0}
 @media(max-width:900px){.famgrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.famgrid{grid-template-columns:1fr}}
 
@@ -481,6 +482,7 @@ footer a:hover{color:#cfe6ff}
           <span class="ftag">HUAWEI</span>
           <div class="ficon">华</div>
           <h3>华为手表</h3>
+          <div class="fsys">HarmonyOS</div>
           <p>GT、WATCH 系列玩家的常驻区，表盘资源与健康玩法都在这里聊。</p>
           <ul>
             <li>HarmonyOS 设备同步与消息回联</li>
@@ -492,9 +494,10 @@ footer a:hover{color:#cfe6ff}
           <span class="ftag">VIVO</span>
           <div class="ficon" style="background:linear-gradient(135deg,#4f8bff,#2563eb)">V</div>
           <h3>vivo 手表</h3>
-          <p>vivo Watch 用户的角落，OriginOS 系统下的表盘与小组件玩法。</p>
+          <div class="fsys">BlueOS</div>
+          <p>vivo Watch 用户的角落，BlueOS 系统下的表盘与小组件玩法。</p>
           <ul>
-            <li>OriginOS Watch 表盘适配</li>
+            <li>BlueOS 表盘与息屏适配</li>
             <li>小组件与快捷卡片折腾</li>
             <li>系统更新后的适配反馈</li>
           </ul>
@@ -503,9 +506,10 @@ footer a:hover{color:#cfe6ff}
           <span class="ftag">IQOO</span>
           <div class="ficon" style="background:linear-gradient(135deg,#f59e0b,#ea580c)">iQ</div>
           <h3>iQOO 手表</h3>
-          <p>iQOO Watch 单独开帖，性能取向的表盘和续航方案集中讨论。</p>
+          <div class="fsys">BlueOS</div>
+          <p>iQOO Watch 单独开帖，BlueOS 下性能取向的表盘和续航方案集中讨论。</p>
           <ul>
-            <li>iQOO Watch 专属表盘与插件</li>
+            <li>iQOO Watch · BlueOS 专属表盘与插件</li>
             <li>游戏联动与横屏快捷回复</li>
             <li>重度使用下的续航优化</li>
           </ul>
@@ -514,10 +518,11 @@ footer a:hover{color:#cfe6ff}
           <span class="ftag">XIAOMI / REDMI</span>
           <div class="ficon" style="background:linear-gradient(135deg,#fb923c,#ef4444)">米</div>
           <h3>小米 / 红米手表</h3>
-          <p>小米手表与红米手表用户同区，表盘资源互通、性价比方案交流。</p>
+          <div class="fsys">HyperOS</div>
+          <p>小米手表与红米手表用户同区，HyperOS 下表盘资源互通、性价比方案交流。</p>
           <ul>
             <li>小米手表与红米表盘互通</li>
-            <li>Wear OS 应用安装与替换</li>
+            <li>HyperOS 应用安装与替换</li>
             <li>入门机型上的实用配置</li>
           </ul>
         </div>
