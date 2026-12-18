@@ -197,6 +197,8 @@ h2{font-size:clamp(24px,3vw,36px);font-weight:600;line-height:1.4;letter-spacing
 .famcard li{font-size:11.5px;color:var(--dim);display:flex;gap:8px;align-items:flex-start;line-height:1.6}
 .famcard li::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(115,184,255,.6);flex-shrink:0;margin-top:7px}
 .famcard .ftag{position:absolute;right:16px;top:18px;font-size:9.5px;letter-spacing:.08em;padding:3px 9px;border-radius:6px;background:rgba(115,184,255,.12);color:#8fc6ff}
+@media(max-width:900px){.famgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.famgrid{grid-template-columns:1fr}}
 
 /* ---------- CTA ---------- */
 .cta{position:relative;padding:clamp(50px,7vw,95px) 0}
