@@ -186,6 +186,18 @@ h2{font-size:clamp(24px,3vw,36px);font-weight:600;line-height:1.4;letter-spacing
 .strip span{font-size:12px;color:var(--muted);line-height:1.75}
 .strip i{display:block;font-family:"Noto Serif SC",serif;font-style:normal;font-size:11px;color:rgba(115,184,255,.6);margin-bottom:14px;letter-spacing:.08em}
 
+/* 玩表圈 */
+.famgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:clamp(30px,4vw,48px)}
+.famcard{position:relative;padding:24px 20px 22px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);transition:.3s;overflow:hidden}
+.famcard:hover{background:rgba(255,255,255,.075);transform:translateY(-4px);border-color:rgba(115,184,255,.3)}
+.famcard .ficon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:16px;background:linear-gradient(135deg,#8fc6ff,#a78bfa);color:#06101d;font-weight:700;font-size:15px;letter-spacing:.02em}
+.famcard h3{font-size:14.5px;color:#e6efff;font-weight:500;margin-bottom:8px}
+.famcard p{font-size:12px;color:var(--muted);line-height:1.8}
+.famcard ul{list-style:none;margin-top:16px;display:grid;gap:8px}
+.famcard li{font-size:11.5px;color:var(--dim);display:flex;gap:8px;align-items:flex-start;line-height:1.6}
+.famcard li::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(115,184,255,.6);flex-shrink:0;margin-top:7px}
+.famcard .ftag{position:absolute;right:16px;top:18px;font-size:9.5px;letter-spacing:.08em;padding:3px 9px;border-radius:6px;background:rgba(115,184,255,.12);color:#8fc6ff}
+
 /* ---------- CTA ---------- */
 .cta{position:relative;padding:clamp(50px,7vw,95px) 0}
 .ctacard{position:relative;overflow:hidden;border-radius:26px;padding:clamp(34px,5vw,66px);border:1px solid rgba(115,184,255,.24);background:linear-gradient(140deg,rgba(115,184,255,.10),rgba(167,139,250,.07) 55%,rgba(52,211,153,.05));text-align:center}
@@ -239,6 +251,7 @@ footer a:hover{color:#cfe6ff}
         <a href="#dm">私信</a>
         <a href="#watch">腕上畅聊</a>
         <a href="#community">社区</a>
+        <a href="#watchfam">玩表圈</a>
         <a href="#join">关于</a>
       </div>
       <a class="nav-cta" href="admin.html" target="_blank" rel="noopener">进入恒擎云</a>
@@ -453,12 +466,74 @@ footer a:hover{color:#cfe6ff}
     </div>
   </section>
 
+  <!-- ===== 玩表圈 ===== -->
+  <section id="watchfam">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div class="kicker"><span class="num">04</span><span>玩表圈</span><span class="rule"></span></div>
+        <h2>玩表爱好者的聚集地</h2>
+        <p class="sec-sub">戴着手表的人聚到一处：换表盘、装应用、问设置、聊续航。按品牌分区，进圈先报自己的表。</p>
+      </div>
+      <div class="famgrid">
+        <div class="famcard rv">
+          <span class="ftag">HUAWEI</span>
+          <div class="ficon">华</div>
+          <h3>华为手表</h3>
+          <p>GT、WATCH 系列玩家的常驻区，表盘资源与健康玩法都在这里聊。</p>
+          <ul>
+            <li>HarmonyOS 设备同步与消息回联</li>
+            <li>表盘、球面与息屏素材分享</li>
+            <li>健康数据玩法与运动课程</li>
+          </ul>
+        </div>
+        <div class="famcard rv">
+          <span class="ftag">VIVO</span>
+          <div class="ficon" style="background:linear-gradient(135deg,#4f8bff,#2563eb)">V</div>
+          <h3>vivo 手表</h3>
+          <p>vivo Watch 用户的角落，OriginOS 系统下的表盘与小组件玩法。</p>
+          <ul>
+            <li>OriginOS Watch 表盘适配</li>
+            <li>小组件与快捷卡片折腾</li>
+            <li>系统更新后的适配反馈</li>
+          </ul>
+        </div>
+        <div class="famcard rv">
+          <span class="ftag">IQOO</span>
+          <div class="ficon" style="background:linear-gradient(135deg,#f59e0b,#ea580c)">iQ</div>
+          <h3>iQOO 手表</h3>
+          <p>iQOO Watch 单独开帖，性能取向的表盘和续航方案集中讨论。</p>
+          <ul>
+            <li>iQOO Watch 专属表盘与插件</li>
+            <li>游戏联动与横屏快捷回复</li>
+            <li>重度使用下的续航优化</li>
+          </ul>
+        </div>
+        <div class="famcard rv">
+          <span class="ftag">XIAOMI / REDMI</span>
+          <div class="ficon" style="background:linear-gradient(135deg,#fb923c,#ef4444)">米</div>
+          <h3>小米 / 红米手表</h3>
+          <p>小米手表与红米手表用户同区，表盘资源互通、性价比方案交流。</p>
+          <ul>
+            <li>小米手表与红米表盘互通</li>
+            <li>Wear OS 应用安装与替换</li>
+            <li>入门机型上的实用配置</li>
+          </ul>
+        </div>
+      </div>
+      <div class="strip">
+        <div class="item rv"><i>DIALOG</i><b>表盘交流</b><span>表盘、表针、息屏显示，一次发全。</span></div>
+        <div class="item rv"><i>APPS</i><b>应用互换</b><span>rpk 安装包互换，先确认机型再装。</span></div>
+        <div class="item rv"><i>FIX</i><b>设置答疑</b><span>连接、通知、耗电，逐条排查。</span></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== CTA ===== -->
   <section class="cta" id="join">
     <div class="wrap">
       <div class="ctacard rv">
         <h2>现在打开恒擎云</h2>
-        <p>用同一个账号，把私信、腕上畅聊、社区都开起来。手机、手表和电脑都能进。</p>
+        <p>用同一个账号，把私信、腕上畅聊、社区、玩表圈都开起来。手机、手表和电脑都能进。</p>
         <a class="btn btn-main" href="admin.html" target="_blank" rel="noopener">
           进入恒擎云
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -470,7 +545,7 @@ footer a:hover{color:#cfe6ff}
 
 <footer>
   <div class="wrap footrow">
-    <div>恒擎云 · HENGQING CLOUD　—　私信 · 腕上畅聊 · 社区</div>
+    <div>恒擎云 · HENGQING CLOUD　—　私信 · 腕上畅聊 · 社区 · 玩表圈</div>
     <div><a href="admin.html" target="_blank" rel="noopener">打开恒擎云 ↗</a></div>
   </div>
 </footer>
