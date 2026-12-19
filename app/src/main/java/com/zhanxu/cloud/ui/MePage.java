@@ -3,6 +3,7 @@ package com.zhanxu.cloud.ui;
 import android.app.Activity;
 import android.content.Intent;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import com.zhanxu.cloud.R;
@@ -27,6 +28,15 @@ public class MePage {
         this.act = act;
         tvProfile = root.findViewById(R.id.tvProfile);
         tvBalance = root.findViewById(R.id.tvBalance);
+        final EditText etToken = root.findViewById(R.id.etToken);
+        etToken.setText(Session.get("gh_token", ""));
+        root.findViewById(R.id.btnToken).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String t = etToken.getText().toString().trim();
+                Session.put("gh_token", t);
+                Ui.toast(act, t.isEmpty() ? "已清除令牌" : "令牌已保存");
+            }
+        });
         root.findViewById(R.id.btnDev).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openDev(); }
         });
@@ -122,6 +132,8 @@ public class MePage {
                         tvProfile.setText("昵称：" + fName + "\nUID：" + Session.uid() + "\n等级：" + fLevel
                                 + "\n余额：" + fBal + "\n邮箱：" + (fEmail.isEmpty() ? "未绑定" : fEmail));
                         tvBalance.setText("积分：" + fCoin);
+                        String tk = Session.get("gh_token", "");
+                        tvBalance.setText(tvBalance.getText() + (tk.isEmpty() ? " · 未配置开发者令牌（写入操作不可用）" : " · 已配置开发者令牌"));
                     }
                 });
             }
