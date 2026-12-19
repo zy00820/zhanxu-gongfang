@@ -2,4 +2,10 @@
 <resources>
     <color name="brand">#2563EB</color>
     <color name="bg">#FFFFFF</color>
+    <color name="card">#F7F8FA</color>
+    <color name="line">#E5E7EB</color>
+    <color name="text">#111827</color>
+    <color name="sub">#6B7280</color>
+    <color name="warn">#B45309</color>
+    <color name="ok">#059669</color>
 </resources>
