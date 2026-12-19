@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="编辑应用"
+            android:textSize="21sp"
+            android:textStyle="bold"
+            android:textColor="@color/text" />
+
+        <TextView
+            android:id="@+id/tvApp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="13sp"
+            android:textColor="@color/sub" />
+
+        <CheckBox
+            android:id="@+id/cbPointBuy"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="开启积分购买（积分直接到账开发者）"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etPoints"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="积分售价（0 表示免费）"
+            android:inputType="number"
+            android:textSize="14sp"
+            android:padding="11dp"
+            android:background="@color/card" />
+
+        <EditText
+            android:id="@+id/etLimit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="限购次数（0 表示不限）"
+            android:inputType="number"
+            android:textSize="14sp"
+            android:padding="11dp"
+            android:background="@color/card" />
+
+        <CheckBox
+            android:id="@+id/cbPayBuy"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="开启付费购买（激活码兑换）"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etPayLink"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="付费链接（你自己的收款地址）"
+            android:inputType="textUri"
+            android:textSize="14sp"
+            android:padding="11dp"
+            android:background="@color/card" />
+
+        <EditText
+            android:id="@+id/etPayNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="购买说明（可选）"
+            android:inputType="text"
+            android:textSize="14sp"
+            android:padding="11dp"
+            android:background="@color/card" />
+
+        <TextView
+            android:id="@+id/tvCodes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textSize="12sp"
+            android:textColor="@color/sub" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="保存修改"
+            android:textSize="15sp"
+            android:textColor="#FFFFFF"
+            android:background="@color/brand" />
+    </LinearLayout>
+</ScrollView>
