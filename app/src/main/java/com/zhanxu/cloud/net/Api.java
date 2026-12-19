@@ -118,9 +118,7 @@ public class Api {
         try {
             String t = http("GET", GH_API + path, null, ghHeaders());
             JSONObject o = new JSONObject(t);
-            String b64 = o.optString("content", "").replace("
-", "").replace("
-", "");
+            String b64 = o.optString("content", "").replace("\n", "").replace("\n", "");
             if (!b64.isEmpty()) {
                 byte[] raw = Base64.decode(b64, Base64.DEFAULT);
                 f.arr = new JSONArray(new String(raw, "UTF-8"));
@@ -156,12 +154,12 @@ public class Api {
         http("PUT", GH_API + path, body.toString(), ghHeaders());
     }
 
-    public static JSONArray sbGet(String table, String query, String token) throws IOException {
+    public static JSONArray sbGet(String table, String query, String token) throws Exception {
         String url = SB_URL + "/rest/v1/" + table + (query == null || query.isEmpty() ? "" : "?" + query);
         return new JSONArray(http("GET", url, null, sbHeaders(token)));
     }
 
-    public static JSONObject sbPost(String table, JSONObject body, String token) throws IOException {
+    public static JSONObject sbPost(String table, JSONObject body, String token) throws Exception {
         Map<String, String> h = sbHeaders(token);
         h.put("Prefer", "return=representation");
         String t = http("POST", SB_URL + "/rest/v1/" + table, body.toString(), h);
