@@ -45,11 +45,48 @@
             android:textColor="@color/brand"
             android:background="@color/card" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="开发者令牌（可选）"
+            android:textSize="13sp"
+            android:textColor="@color/text" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="只有写入仓库的动作（积分购买、激活码兑换、生成激活码、修改作品设置）需要它，浏览与私信不需要。"
+            android:textSize="11sp"
+            android:textColor="@color/sub" />
+
+        <EditText
+            android:id="@+id/etToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="GitHub 令牌"
+            android:inputType="textPassword"
+            android:textSize="14sp"
+            android:padding="11dp"
+            android:background="@color/card" />
+
+        <Button
+            android:id="@+id/btnToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="保存令牌"
+            android:textSize="14sp"
+            android:textColor="@color/sub"
+            android:background="@color/card" />
+
         <Button
             android:id="@+id/btnLogout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="18dp"
             android:text="退出登录"
             android:textSize="15sp"
             android:textColor="@color/sub"
