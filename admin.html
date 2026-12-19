@@ -5066,12 +5066,12 @@ function glassPrompt(title, placeholder, def){ return glassOpen({title, input:tr
 function glassConfirm(title, msg){ return glassOpen({title, msg, cancel:true, okText:'确认'}); }
 function glassAlert(title, msg){ return glassOpen({title, msg, okText:'知道了'}); }
 
-// App 福利：WebView 套壳安卓包下载
+// App 福利：恒擎云安卓原生版下载
 async function openAppWelfare(){
-  const apkUrl = 'zhanxu-cloud.apk';
+  const apkUrl = 'https://qfile.qq.com/q/a2jpka0n7';
   const ok = await glassOpen({
     title: 'App 福利',
-    msg: '恒擎云 Android 套壳版 v1.2.5（约 17 KB）\nWebView 容器，登录态、数据与网页端互通。\n\n点击「下载安装」获取 APK；若浏览器提示风险，选择“仍要下载”，并在系统设置里允许本次安装未知应用。',
+    msg: '恒擎云 Android 原生版 v1.3.4\n原生安卓应用，不再是网页套壳；账号、私信、应用商店与开发者中心全部原生实现，登录态与网页端同一套后端。\n\n点击「下载安装」获取 APK；若浏览器提示风险，选择“仍要下载”，并在系统设置里允许本次安装未知应用。',
     okText: '下载安装',
     cancel: true
   });
